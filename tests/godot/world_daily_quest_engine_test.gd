@@ -164,9 +164,14 @@ func _run() -> void:
 		if bool(malformed_claim.get("ok",true)) or bool(malformed_claim_world.dailyQuests.list[0].get("claimed",false)):
 			failures.append("malformed gold must not claim daily quest rewards: %s" % str(invalid_value))
 	var malformed_chest_world := WorldState.create(8084)
-	malformed_chest_world["hero"] = {"level":1,"gold":"0","stats":{"dailyChestAt":0,"dailyChestsOpened":0,"goldEarned":0},"inventory":[]}
+	malformed_chest_world["hero"] = {"level":1,"gold":0,"stats":{"dailyChestAt":"0","dailyChestsOpened":0,"goldEarned":0},"inventory":[]}
 	if Daily.can_open_daily(malformed_chest_world,400000000):
 		failures.append("daily chest cooldown checks must reject malformed stored timestamps")
+	var malformed_chest_gold_world := WorldState.create(8086)
+	malformed_chest_gold_world["hero"] = {"level":1,"gold":"0","stats":{"dailyChestAt":0,"dailyChestsOpened":0,"goldEarned":0},"inventory":[]}
+	var malformed_chest_gold := Daily.open_daily_chest(malformed_chest_gold_world,400000000)
+	if bool(malformed_chest_gold.get("ok",true)) or str(malformed_chest_gold_world.hero.gold) != "0":
+		failures.append("daily chest rewards must reject malformed gold without mutating the balance")
 	var unsafe_chest_world := WorldState.create(8085)
 	unsafe_chest_world["hero"] = {"level":1,"gold":0,"stats":{"dailyChestAt":0,"dailyChestsOpened":9007199254740992,"goldEarned":0},"inventory":[]}
 	var unsafe_chest := Daily.open_daily_chest(unsafe_chest_world,400000000)
