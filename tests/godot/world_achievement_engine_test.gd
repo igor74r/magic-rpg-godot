@@ -55,6 +55,26 @@ func _run() -> void:
 	if AchievementEngine.ICONS.size() != AchievementEngine.DEFINITIONS.size():
 		failures.append("every achievement must have a native UI icon")
 
+	# Browser parity: achievement counters accept only nonnegative safe integers.
+	var malformed_counts := ["10", true, -1, 1.5, 9007199254740992]
+	for invalid_count in malformed_counts:
+		var invalid_world := {"hero":{"level":1,"gold":0,"stats":{"kills":{"goblin":invalid_count},"goldEarned":invalid_count}}}
+		var invalid_progress := AchievementEngine.progress_value(invalid_world, goblin_definition)
+		if invalid_progress != 0:
+			failures.append("malformed kill counters must not be coerced into achievement progress: %s" % str(invalid_count))
+		if not AchievementEngine.evaluate(invalid_world).is_empty():
+			failures.append("malformed achievement counters must not unlock rewards: %s" % str(invalid_count))
+	var invalid_gold_world := {"hero":{"level":10,"gold":"0","stats":{"kills":{"goblin":10}}}}
+	var invalid_gold_unlocks := AchievementEngine.evaluate(invalid_gold_world)
+	if not invalid_gold_unlocks.is_empty() or str(invalid_gold_world.hero.gold) != "0" or invalid_gold_world.hero.has("achievements"):
+		failures.append("malformed gold must reject achievement evaluation without overwriting save data")
+	var fractional_gold_world := {"hero":{"level":10,"gold":0.5,"stats":{"kills":{"goblin":10}}}}
+	if not AchievementEngine.evaluate(fractional_gold_world).is_empty() or float(fractional_gold_world.hero.gold) != 0.5:
+		failures.append("fractional gold must not be truncated during achievement evaluation")
+	var safe_total_world := {"hero":{"gold":0,"stats":{"kills":{"goblin":9007199254740991,"wolf":10}}}}
+	if AchievementEngine.progress_value(safe_total_world, {"metric":"total_kills","key":""}) != 9007199254740991:
+		failures.append("total kill progress must saturate at the JavaScript safe-integer limit")
+
 	if failures.is_empty():
 		print("PASS: native achievement conditions, one-time rewards and overflow safety")
 		quit(0)
