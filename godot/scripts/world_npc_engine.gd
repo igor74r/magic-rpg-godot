@@ -30,19 +30,27 @@ const RECIPES := {
 	"r5-astral-staff":{"station":"final-forge","craftTier":5,"act":5,"qty":1,"result":"astral-staff","rarity":"legendary","ingredients":{"void-dust":3,"frost-essence":2,"ember-core":1}}
 }
 
+const MAX_SAFE_INTEGER: int = 9007199254740991
+
 static func _safe_dialogue_count(value: Variant) -> int:
-	if not (value is int or value is float):
+	if value is int:
+		var integer_value := int(value)
+		return integer_value if integer_value >= 0 and integer_value <= MAX_SAFE_INTEGER else 0
+	if value is not float:
 		return 0
 	var numeric := float(value)
-	if not is_finite(numeric) or numeric < 0.0 or numeric > 9007199254740991.0 or floor(numeric) != numeric:
+	if not is_finite(numeric) or numeric < 0.0 or numeric >= 9007199254740992.0 or floor(numeric) != numeric:
 		return 0
 	return int(numeric)
 
 static func _is_safe_nonnegative_integer(value: Variant) -> bool:
-	if not (value is int or value is float):
+	if value is int:
+		var integer_value := int(value)
+		return integer_value >= 0 and integer_value <= MAX_SAFE_INTEGER
+	if value is not float:
 		return false
 	var numeric := float(value)
-	return is_finite(numeric) and numeric >= 0.0 and numeric <= 9007199254740991.0 and floor(numeric) == numeric
+	return is_finite(numeric) and numeric >= 0.0 and numeric < 9007199254740992.0 and floor(numeric) == numeric
 
 static func talk(world: Dictionary, npc_id: String) -> Dictionary:
 	var npc := Catalog.get_npc(npc_id)
