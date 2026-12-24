@@ -50,7 +50,7 @@ static func evaluate(world: Dictionary) -> Array:
 	var hero: Dictionary = world.get("hero", {}) if world.get("hero", {}) is Dictionary else {}
 	var unlocked: Array = hero.get("achievements", []) if hero.get("achievements", []) is Array else []
 	var newly_unlocked: Array = []
-	var gold := int(hero.get("gold", 0))
+	var gold := _safe_count(hero.get("gold", 0), -1)
 	if gold < 0 or gold > 2147483647:
 		return newly_unlocked
 	for definition in DEFINITIONS:
@@ -81,6 +81,18 @@ static func unlocked_count(hero: Dictionary) -> int:
 	return known.size()
 
 
+static func _safe_count(value: Variant, fallback: int = 0) -> int:
+	if value is int:
+		var integer_value := int(value)
+		return integer_value if integer_value >= 0 and integer_value <= 9007199254740991 else fallback
+	if value is not float:
+		return fallback
+	var numeric := float(value)
+	if not is_finite(numeric) or numeric < 0.0 or numeric >= 9007199254740992.0 or floor(numeric) != numeric:
+		return fallback
+	return int(numeric)
+
+
 static func _progress(world: Dictionary, hero: Dictionary, definition: Dictionary) -> int:
 	var stats: Dictionary = hero.get("stats", {}) if hero.get("stats", {}) is Dictionary else {}
 	var metric := str(definition.metric)
@@ -90,15 +102,15 @@ static func _progress(world: Dictionary, hero: Dictionary, definition: Dictionar
 			var kills: Dictionary = stats.get("kills", {}) if stats.get("kills", {}) is Dictionary else {}
 			var total := 0
 			for value in kills.values():
-				total = mini(2147483647, total + maxi(0, int(value)))
+				total = mini(9007199254740991, total + _safe_count(value))
 			return total
 		"kill":
 			var kills: Dictionary = stats.get("kills", {}) if stats.get("kills", {}) is Dictionary else {}
-			return maxi(0, int(kills.get(key, 0)))
+			return _safe_count(kills.get(key, 0))
 		"stat":
-			return maxi(0, int(stats.get(key, 0)))
+			return _safe_count(stats.get(key, 0))
 		"level":
-			return maxi(1, int(hero.get("level", 1)))
+			return maxi(1, _safe_count(hero.get("level", 1), 1))
 		"shard":
 			var shards: Dictionary = hero.get("storyShards", world.get("storyShards", {})) if hero.get("storyShards", world.get("storyShards", {})) is Dictionary else {}
 			return 1 if shards.get(key, false) == true else 0
@@ -106,5 +118,5 @@ static func _progress(world: Dictionary, hero: Dictionary, definition: Dictionar
 			var shards: Dictionary = hero.get("storyShards", world.get("storyShards", {})) if hero.get("storyShards", world.get("storyShards", {})) is Dictionary else {}
 			return 1 if shards.get("flame", false) == true and shards.get("ice", false) == true and shards.get("blood", false) == true else 0
 		"rift":
-			return maxi(0, int(hero.get("riftBest", 0)))
+			return _safe_count(hero.get("riftBest", 0))
 	return 0
