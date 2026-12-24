@@ -94,6 +94,16 @@ static func set_progress(world: Dictionary,kind: String,target: String,value: in
 		quest["current"]=mini(int(quest.max),maxi(int(quest.current),value))
 		quest["completed"]=int(quest.current)>=int(quest.max)
 
+static func _safe_nonnegative_integer(value: Variant) -> bool:
+	if value is int:
+		var integer_value := int(value)
+		return integer_value >= 0 and integer_value <= 9007199254740991
+	if value is float:
+		var number := float(value)
+		return is_finite(number) and number >= 0.0 and number < 9007199254740992.0 and floor(number) == number
+	return false
+
+
 static func claim(world: Dictionary,quest_id: String) -> Dictionary:
 	var hero: Dictionary=world.get("hero",{})
 	if hero.is_empty():return {"ok":false,"message":"Нет персонажа"}
@@ -102,11 +112,11 @@ static func claim(world: Dictionary,quest_id: String) -> Dictionary:
 		if not bool(quest.completed) or bool(quest.claimed):return {"ok":false,"message":"Задание ещё не выполнено или награда уже получена"}
 		var gold := int(quest.gold)
 		var current_gold: Variant = hero.get("gold", 0)
-		if not (current_gold is int) or int(current_gold) < 0 or int(current_gold) > 9007199254740991 - gold:
+		if not _safe_nonnegative_integer(current_gold) or float(current_gold) > 9007199254740991.0 - gold:
 			return {"ok": false, "message": "Невозможно выдать награду: проверьте баланс золота."}
 		var stats: Dictionary = hero.get("stats", {}) if hero.get("stats", {}) is Dictionary else {}
 		var current_earned: Variant = stats.get("goldEarned", 0)
-		if not (current_earned is int) or int(current_earned) < 0 or int(current_earned) > 9007199254740991 - gold:
+		if not _safe_nonnegative_integer(current_earned) or float(current_earned) > 9007199254740991.0 - gold:
 			return {"ok": false, "message": "Невозможно обновить статистику заработанного золота."}
 		var exp := int(quest.exp)
 		# Mirror the browser reward transaction: balance, lifetime-earned gold,
@@ -130,7 +140,10 @@ static func can_open_daily(world: Dictionary, now_ms: int = -1) -> bool:
 		return false
 	var stats: Dictionary = hero.get("stats", {}) if hero.get("stats", {}) is Dictionary else {}
 	var current_ms := now_ms if now_ms >= 0 else int(Time.get_unix_time_from_system() * 1000.0)
-	var last_ms := maxi(0, int(stats.get("dailyChestAt", 0)))
+	var raw_last_ms: Variant = stats.get("dailyChestAt", 0)
+	if not _safe_nonnegative_integer(raw_last_ms):
+		return false
+	var last_ms := int(raw_last_ms)
 	return current_ms >= last_ms and current_ms - last_ms >= 86400000
 
 
@@ -138,7 +151,10 @@ static func daily_chest_time_remaining(world: Dictionary, now_ms: int = -1) -> i
 	var hero: Dictionary = world.get("hero", {}) if world.get("hero", {}) is Dictionary else {}
 	var stats: Dictionary = hero.get("stats", {}) if hero.get("stats", {}) is Dictionary else {}
 	var current_ms := now_ms if now_ms >= 0 else int(Time.get_unix_time_from_system() * 1000.0)
-	var last_ms := maxi(0, int(stats.get("dailyChestAt", 0)))
+	var raw_last_ms: Variant = stats.get("dailyChestAt", 0)
+	if not _safe_nonnegative_integer(raw_last_ms):
+		return 0
+	var last_ms := int(raw_last_ms)
 	if last_ms == 0 or current_ms < last_ms:
 		return 0
 	return maxi(0, 86400000 - (current_ms - last_ms))
@@ -151,14 +167,17 @@ static func open_daily_chest(world: Dictionary, now_ms: int = -1) -> Dictionary:
 	var current_ms := now_ms if now_ms >= 0 else int(Time.get_unix_time_from_system() * 1000.0)
 	if not can_open_daily(world, current_ms):
 		return {"ok": false, "message": "Ежедневный сундук ещё не готов.", "remainingMs": daily_chest_time_remaining(world, current_ms)}
-	var gold := int(hero.get("gold", 0))
-	if gold < 0 or gold > 2147483639:
+	var raw_gold: Variant = hero.get("gold", 0)
+	if not _safe_nonnegative_integer(raw_gold) or float(raw_gold) > 9007199254740983.0:
 		return {"ok": false, "message": "Невозможно выдать награду: проверьте баланс золота."}
+	var gold := int(raw_gold)
 	var stats: Dictionary = hero.get("stats", {}) if hero.get("stats", {}) is Dictionary else {}
-	var daily_count := int(stats.get("dailyChestsOpened", 0))
-	var earned := int(stats.get("goldEarned", 0))
-	if daily_count < 0 or daily_count >= 2147483647 or earned < 0 or earned > 2147483639:
+	var raw_daily_count: Variant = stats.get("dailyChestsOpened", 0)
+	var raw_earned: Variant = stats.get("goldEarned", 0)
+	if not _safe_nonnegative_integer(raw_daily_count) or int(raw_daily_count) >= 9007199254740991 or not _safe_nonnegative_integer(raw_earned) or float(raw_earned) > 9007199254740983.0:
 		return {"ok": false, "message": "Счётчик ежедневных сундуков или заработанного золота переполнен."}
+	var daily_count := int(raw_daily_count)
+	var earned := int(raw_earned)
 	var pool := ["health-potion", "mana-potion", "strong-health-potion", "strong-mana-potion"]
 	var rng := RandomNumberGenerator.new()
 	rng.seed = int(WorldRandom.derive_seed([world.get("seed", 1), current_ms, "daily-chest"]))
