@@ -148,6 +148,31 @@ func _run() -> void:
 	if not bool(devotee.get("ok", false)) or not devotee_world.hero.get("achievements", []).has("daily-devotee") or int(devotee_world.hero.gold) != 30:
 		failures.append("third daily chest must unlock the daily devotee achievement and its reward")
 
+	# Browser Number.isSafeInteger parity for reward balances and cooldown data.
+	var float_reward_world := WorldState.create(8082)
+	float_reward_world["hero"] = {"level":1,"gold":10.0,"stats":{"goldEarned":5.0},"inventory":[],"achievements":[]}
+	float_reward_world["dailyQuests"] = {"date":Daily.today_key(),"list":[{"id":"q-kill-any","current":10,"claimed":false},{"id":"q-kill-goblin","current":0,"claimed":false},{"id":"q-chest","current":0,"claimed":false}]}
+	var float_reward := Daily.claim(float_reward_world,"q-kill-any")
+	if not bool(float_reward.get("ok",false)) or int(float_reward_world.hero.gold) != 18 or int(float_reward_world.hero.stats.goldEarned) != 13:
+		failures.append("safe integral float reward balances must match browser Number.isSafeInteger semantics")
+	var malformed_reward_values := ["10", true, -1, 1.5, 9007199254740992]
+	for invalid_value in malformed_reward_values:
+		var malformed_claim_world := WorldState.create(8083)
+		malformed_claim_world["hero"] = {"level":1,"gold":invalid_value,"stats":{"goldEarned":5},"inventory":[]}
+		malformed_claim_world["dailyQuests"] = {"date":Daily.today_key(),"list":[{"id":"q-kill-any","current":10,"claimed":false},{"id":"q-kill-goblin","current":0,"claimed":false},{"id":"q-chest","current":0,"claimed":false}]}
+		var malformed_claim := Daily.claim(malformed_claim_world,"q-kill-any")
+		if bool(malformed_claim.get("ok",true)) or bool(malformed_claim_world.dailyQuests.list[0].get("claimed",false)):
+			failures.append("malformed gold must not claim daily quest rewards: %s" % str(invalid_value))
+	var malformed_chest_world := WorldState.create(8084)
+	malformed_chest_world["hero"] = {"level":1,"gold":"0","stats":{"dailyChestAt":0,"dailyChestsOpened":0,"goldEarned":0},"inventory":[]}
+	if Daily.can_open_daily(malformed_chest_world,400000000):
+		failures.append("daily chest cooldown checks must reject malformed stored timestamps")
+	var unsafe_chest_world := WorldState.create(8085)
+	unsafe_chest_world["hero"] = {"level":1,"gold":0,"stats":{"dailyChestAt":0,"dailyChestsOpened":9007199254740992,"goldEarned":0},"inventory":[]}
+	var unsafe_chest := Daily.open_daily_chest(unsafe_chest_world,400000000)
+	if bool(unsafe_chest.get("ok",true)) or int(unsafe_chest_world.hero.gold) != 0:
+		failures.append("unsafe daily chest counters must reject rewards without mutating currency")
+
 	if failures.is_empty():
 		print("PASS: daily cumulative Rift progress and kill objective isolation")
 		quit(0)
