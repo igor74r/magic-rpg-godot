@@ -1114,9 +1114,51 @@ static func _apply_lifesteal(hero: Dictionary, actual_damage: int) -> int:
 	return healed
 
 
+static func _can_add_inventory_item(hero: Dictionary, item: Dictionary, item_id: String, quantity: int, rarity: String) -> bool:
+	if item.is_empty() or quantity < 1:
+		return false
+	if str(item.get("type", "")) == "quest":
+		return true
+	var inventory: Array = hero.get("inventory", [])
+	var item_type := str(item.get("type", ""))
+	var stackable := item_type in ["consumable", "scroll", "quest", "material", "rune"]
+	var matching_stack: Dictionary = {}
+	if stackable:
+		for entry in inventory:
+			if entry is Dictionary and str(entry.get("id", "")) == item_id and str(entry.get("rarity", "")) == rarity:
+				matching_stack = entry
+				break
+	if not matching_stack.is_empty():
+		var current_qty: Variant = matching_stack.get("qty", 1)
+		var current := int(current_qty) if current_qty is int and int(current_qty) > 0 else 1
+		if current > 9007199254740991 - quantity:
+			return false
+	var next_weight := _inventory_item_weight(item) * float(quantity)
+	var slots := 0
+	for entry in inventory:
+		var entry_id := str(entry.get("id", "")) if entry is Dictionary else str(entry)
+		var entry_item: Dictionary = ItemCatalog.get_item(entry_id)
+		var qty_value: Variant = entry.get("qty", 1) if entry is Dictionary else 1
+		var qty := int(qty_value) if qty_value is int and int(qty_value) > 0 else 1
+		next_weight += _inventory_item_weight(entry_item) * float(qty)
+		if not ["quest", "material"].has(str(entry_item.get("type", ""))):
+			slots += 1
+	var added_slots := 0
+	if not ["quest", "material"].has(item_type) and matching_stack.is_empty():
+		added_slots = quantity if not stackable else 1
+	var next_slots := slots + added_slots
+	var strength_value: Variant = hero.get("str", 10)
+	var strength := float(strength_value) if strength_value is int or strength_value is float else 10.0
+	var raw_capacity := strength * 5.0
+	var capacity := maxf(10.0, raw_capacity) if is_finite(raw_capacity) else 10.0
+	return next_slots <= 30 and is_finite(next_weight) and next_weight <= capacity + 0.000000001
+
+
 static func add_item(hero: Dictionary, item_id: String, quantity: int = 1, rarity: String = "") -> bool:
 	var item := ItemCatalog.get_item(item_id)
 	if item.is_empty() or quantity < 1:
+		return false
+	if not _can_add_inventory_item(hero, item, item_id, quantity, rarity):
 		return false
 	var inventory: Array = hero.get("inventory", [])
 	var stackable := str(item.get("type", "")) in ["consumable","scroll","quest","material","rune"]
