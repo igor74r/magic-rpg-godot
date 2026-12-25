@@ -368,7 +368,7 @@ static func _award_victory(world: Dictionary, enemy: Dictionary) -> String:
 	if not bool(enemy.get("riftMode", false)) and not bool(enemy.get("towerMode", false)):
 		reward_gold = EncounterGenerator.ambient_gold_reward(reward_gold, bool(enemy.get("elite", false)), int(enemy.get("ngPlus", hero.get("ngPlus", 0))), preload("res://godot/scripts/world_campaign_engine.gd").act_price_multiplier(hero))
 	if bool(enemy.get("riftMode", false)):
-		reward_gold = int(round(float(reward_gold) * float(enemy.get("riftGoldMult", 1.0))))
+		reward_gold = int(round(float(reward_gold) * 0.15 * preload("res://godot/scripts/world_campaign_engine.gd").act_price_multiplier(hero) * float(enemy.get("riftGoldMult", 1.0))))
 	var tower_mode := bool(enemy.get("towerMode", false))
 	if not tower_mode:
 		preload("res://godot/scripts/world_daily_quest_engine.gd").update_progress(world,"kill",str(enemy.get("enemyId","")))
