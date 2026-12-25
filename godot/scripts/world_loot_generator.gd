@@ -112,15 +112,18 @@ static func _roll_affixes(item_type: String, rarity: String, state: Array) -> Ar
 				duplicate = true
 				break
 		if duplicate:
-			for fallback in pool:
-				var used := false
-				for chosen in selected:
-					if str(chosen.id) == str(fallback.id):
-						used = true
+			var replacement: Dictionary = {}
+			for fallback_affix in pool:
+				var already_selected := false
+				for chosen_affix in selected:
+					if str(chosen_affix.id) == str(fallback_affix.id):
+						already_selected = true
+						break
+				if not already_selected:
+					replacement = fallback_affix
 					break
-			if not used:
-				candidate = fallback
-				break
+			if not replacement.is_empty():
+				candidate = replacement
 		selected.append(candidate)
 	var result: Array = []
 	var scale := float(RARITIES[rarity].scale)
