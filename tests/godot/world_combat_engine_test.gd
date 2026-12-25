@@ -48,6 +48,20 @@ func _initialize() -> void:
 	if not Combat.add_item(quest_capacity_hero,"shard-ice",1):
 		failures.append("quest items must remain exempt from inventory capacity restrictions")
 
+	var overflow_hero := {"str":1000,"inventory":[],"pendingLoot":[]}
+	for index in range(30):
+		overflow_hero.inventory.append({"id":"ring-wolf-eye","qty":1})
+	var stored_reward := Combat.add_item_or_store(overflow_hero,"health-potion",2)
+	if not bool(stored_reward.get("ok",false)) or not bool(stored_reward.get("stored",false)) or overflow_hero.pendingLoot.size()!=1 or int(overflow_hero.pendingLoot[0].get("qty",0))!=2:
+		failures.append("overflow rewards must be preserved in pending loot instead of disappearing")
+	var blocked_claim := Combat.claim_pending_loot(overflow_hero,0)
+	if bool(blocked_claim.get("ok",true)) or overflow_hero.pendingLoot.size()!=1:
+		failures.append("pending rewards must remain claimable when inventory capacity is still full")
+	overflow_hero.inventory.clear()
+	var successful_claim := Combat.claim_pending_loot(overflow_hero,0)
+	if not bool(successful_claim.get("ok",false)) or not overflow_hero.pendingLoot.is_empty() or overflow_hero.inventory.size()!=1 or int(overflow_hero.inventory[0].get("qty",0))!=2:
+		failures.append("pending rewards must transfer into inventory exactly once when capacity becomes available")
+
 	if Combat.progression_exp_next(1) != 125 or Combat.progression_exp_next(11) != 259 or Combat.progression_exp_next(21) != 269 or Combat.progression_exp_next(31) != 369 or Combat.progression_exp_next(41) != 535 or Combat.progression_exp_next(51) != int(floor(535.0 * pow(51.0 / 50.0, 1.5))):
 		failures.append("native XP thresholds must match browser progression bands")
 	var progression_hero := {"class":"warrior","level":1,"exp":0,"expNext":125,"maxHp":170,"maxMp":100,"hp":170,"mp":100,"attack":22,"defense":16,"str":18,"int":4,"wis":7,"con":16,"dex":6,"statPoints":0,"passivePoints":0,"luck":5.0}
