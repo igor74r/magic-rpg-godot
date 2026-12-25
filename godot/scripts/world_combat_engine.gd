@@ -1156,9 +1156,11 @@ static func _can_add_inventory_item(hero: Dictionary, item: Dictionary, item_id:
 	return next_slots <= 30 and is_finite(next_weight) and next_weight <= capacity + 0.000000001
 
 
-static func add_item(hero: Dictionary, item_id: String, quantity: int = 1, rarity: String = "") -> bool:
+static func add_item(hero: Dictionary, item_id: String, quantity: int = 1, rarity: String = "", generation_seed: int = -1, allow_mythic: bool = false) -> bool:
 	var item := ItemCatalog.get_item(item_id)
 	if item.is_empty() or quantity < 1 or quantity > 9007199254740991:
+		return false
+	if generation_seed < -1 or generation_seed > 9007199254740991:
 		return false
 	if not _can_add_inventory_item(hero, item, item_id, quantity, rarity):
 		return false
@@ -1177,25 +1179,38 @@ static func add_item(hero: Dictionary, item_id: String, quantity: int = 1, rarit
 			var instance: Dictionary = {"id":item_id,"qty":1,"bonus":item.get("bonus",{}).duplicate(true),"runes":[],"sockets":int(item.get("sockets",0))}
 			if not rarity.is_empty():
 				instance["rarity"] = rarity
+			if generation_seed >= 0:
+				instance["seed"] = generation_seed
+				instance["allowMythic"] = allow_mythic
 			inventory.append(instance)
 	hero["inventory"] = inventory
 	return true
 
-# Preserve rewards when the backpack is full. Pending entries remain in the
-# save until the player has enough capacity to claim them.
-static func add_item_or_store(hero: Dictionary, item_id: String, quantity: int = 1, rarity: String = "") -> Dictionary:
+# Preserve rewards when the backpack is full. Generation metadata is carried
+# alongside the reward so claiming it cannot silently discard its original roll context.
+static func add_item_or_store(hero: Dictionary, item_id: String, quantity: int = 1, rarity: String = "", generation_seed: int = -1, allow_mythic: bool = false) -> Dictionary:
 	var item := ItemCatalog.get_item(item_id)
-	if item.is_empty() or quantity < 1 or quantity > 9007199254740991:
+	if item.is_empty() or quantity < 1 or quantity > 9007199254740991 or generation_seed < -1 or generation_seed > 9007199254740991:
 		return {"ok":false,"stored":false}
-	if add_item(hero, item_id, quantity, rarity):
+	if add_item(hero, item_id, quantity, rarity, generation_seed, allow_mythic):
 		return {"ok":true,"stored":false}
 	var pending: Array = hero.get("pendingLoot", []) if hero.get("pendingLoot", []) is Array else []
 	var entry: Dictionary = {"id":item_id,"qty":quantity}
 	if not rarity.is_empty():
 		entry["rarity"] = rarity
+	if generation_seed >= 0:
+		entry["seed"] = generation_seed
+		entry["allowMythic"] = allow_mythic
 	pending.append(entry)
 	hero["pendingLoot"] = pending
 	return {"ok":true,"stored":true}
+
+static func _is_safe_pending_quantity(value: Variant) -> bool:
+	if value is int:
+		return value >= 1 and value <= 9007199254740991
+	if value is float:
+		return is_finite(value) and value >= 1.0 and value <= 9007199254740991.0 and floor(value) == value
+	return false
 
 static func claim_pending_loot(hero: Dictionary, index: int) -> Dictionary:
 	var pending: Array = hero.get("pendingLoot", []) if hero.get("pendingLoot", []) is Array else []
@@ -1204,10 +1219,16 @@ static func claim_pending_loot(hero: Dictionary, index: int) -> Dictionary:
 	var entry: Dictionary = pending[index]
 	var item_id := str(entry.get("id", ""))
 	var raw_quantity: Variant = entry.get("qty", 1)
-	if ItemCatalog.get_item(item_id).is_empty() or not (raw_quantity is int) or int(raw_quantity) < 1 or int(raw_quantity) > 9007199254740991:
+	if ItemCatalog.get_item(item_id).is_empty() or not _is_safe_pending_quantity(raw_quantity):
 		return {"ok":false,"message":"Данные отложенной награды повреждены."}
+	var raw_seed: Variant = entry.get("seed", -1)
+	if not (raw_seed is int) or int(raw_seed) < -1 or int(raw_seed) > 9007199254740991:
+		return {"ok":false,"message":"Параметры генерации награды повреждены."}
+	var raw_allow_mythic: Variant = entry.get("allowMythic", false)
+	if not (raw_allow_mythic is bool):
+		return {"ok":false,"message":"Параметры генерации награды повреждены."}
 	var rarity := str(entry.get("rarity", ""))
-	if not add_item(hero, item_id, int(raw_quantity), rarity):
+	if not add_item(hero, item_id, int(raw_quantity), rarity, int(raw_seed), raw_allow_mythic):
 		return {"ok":false,"message":"Освободите место в инвентаре, чтобы забрать награду."}
 	pending.remove_at(index)
 	hero["pendingLoot"] = pending
