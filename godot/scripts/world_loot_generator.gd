@@ -39,7 +39,7 @@ static func _next_float(state: Array) -> float:
 	state[0] = value if value != 0 else 1
 	return float(value) / 4294967296.0
 
-static func _rng_state(seed: float) -> Array:
+static func create_state(seed: float) -> Array:
 	var normalized := clampf(seed, 0.0, 1.0)
 	var value := int(floor(normalized * 4294967295.0)) & 0xffffffff
 	return [value if value != 0 else 1]
@@ -135,10 +135,9 @@ static func _roll_affixes(item_type: String, rarity: String, state: Array) -> Ar
 		result.append({"id":affix.id,"name":affix.name,"bonus":scaled})
 	return result
 
-static func generate(item: Dictionary, seed: float, allow_mythic: bool = false, player: Dictionary = {}, is_rift: bool = false, forced_rarity: String = "") -> Dictionary:
-	if item.is_empty() or not is_equipment(item) or not is_finite(seed) or seed < 0.0 or seed > 1.0:
+static func generate_with_state(item: Dictionary, state: Array, allow_mythic: bool = false, player: Dictionary = {}, is_rift: bool = false, forced_rarity: String = "", seed: float = -1.0) -> Dictionary:
+	if item.is_empty() or not is_equipment(item) or state.is_empty():
 		return {}
-	var state := _rng_state(seed)
 	var rarity := forced_rarity if not forced_rarity.is_empty() else _roll_rarity(state,allow_mythic,player,is_rift)
 	if not RARITIES.has(rarity) or (rarity == "mythic" and not allow_mythic):
 		return {}
@@ -148,3 +147,9 @@ static func generate(item: Dictionary, seed: float, allow_mythic: bool = false, 
 		for key in affix.bonus:
 			bonus[key] = float(bonus.get(key,0)) + float(affix.bonus[key])
 	return {"rarity":rarity,"bonus":bonus,"affixes":affixes,"seed":seed,"allowMythic":allow_mythic}
+
+static func generate(item: Dictionary, seed: float, allow_mythic: bool = false, player: Dictionary = {}, is_rift: bool = false, forced_rarity: String = "") -> Dictionary:
+	if not is_finite(seed) or seed < 0.0 or seed > 1.0:
+		return {}
+	var state := create_state(seed)
+	return generate_with_state(item,state,allow_mythic,player,is_rift,forced_rarity,seed)
