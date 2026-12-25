@@ -785,6 +785,7 @@ func _refresh_npcs() -> void:
 
 
 func _talk_to_npc(npc_id: String) -> void:
+	var snapshot := world.duplicate(true)
 	for child in npc_container.get_children():
 		if child is Button and child.name=="NpcAction": child.queue_free()
 	var is_wandering_merchant := npc_id == "wandering-merchant"
@@ -822,7 +823,10 @@ func _talk_to_npc(npc_id: String) -> void:
 		_add_npc_action("Открыть кузницу и улучшения","forge")
 	elif npc_id=="alchemist":
 		_add_npc_action("Открыть алхимические рецепты","alchemy")
-	WorldStateRepositoryScript.save_world(world)
+	if not _save_world_or_restore(snapshot, "Разговор отменён"):
+		_refresh_inventory()
+		_refresh_npcs()
+		return
 
 
 
@@ -860,9 +864,15 @@ func _add_dialogue_choice(npc_id: String,choice_id: String,label_text: String) -
 
 
 func _choose_npc_dialogue(npc_id: String,choice_id: String) -> void:
+	var snapshot := world.duplicate(true)
 	var result: Dictionary=NpcEngineScript.choose_dialogue(world,npc_id,choice_id)
 	status_label.text=str(result.get("message",""))
-	WorldStateRepositoryScript.save_world(world)
+	if bool(result.get("ok", false)) and not _save_world_or_restore(snapshot, "Ответ отменён"):
+		_refresh_inventory()
+		_refresh_npcs()
+		return
+	if not bool(result.get("ok", false)):
+		world = snapshot
 	_refresh_inventory()
 	for child in npc_container.get_children():
 		if child is Button and child.name=="NpcAction": child.queue_free()
@@ -1308,11 +1318,13 @@ func _refresh_factions() -> void:
 func _process(delta: float) -> void:
 	if world.is_empty() or (not combat_state.is_empty() and not bool(combat_state.get("over", false))):
 		return
+	var snapshot := world.duplicate(true)
 	var event_result: Dictionary = WorldEventEngineScript.advance_time(world, delta, str(world.get("currentRegionId", "village")))
 	_event_save_elapsed += delta
 	if bool(event_result.get("changed", false)):
 		var save_error := WorldStateRepositoryScript.save_world(world)
 		if save_error != OK:
+			world = snapshot
 			status_label.text = "Не удалось сохранить событие мира: %s" % error_string(save_error)
 		_refresh_world_events()
 	elif _event_save_elapsed >= 10.0:
