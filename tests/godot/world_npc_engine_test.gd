@@ -352,8 +352,9 @@ func _initialize() -> void:
 		var reforged: Dictionary = reforged_inventory[0]
 		if str(reforged.get("rarity", "")) != "rare" or int(reforged.get("sockets", 0)) != 2 or reforged.get("runes", []) != ["rune-ember"] or int(reforged.get("forgeLevel", 0)) != 2 or not is_equal_approx(float(reforged.get("upgradePercent", 0.0)), 0.1):
 			failures.append("reforge must preserve rarity, sockets, runes, forge level and upgrade percentage")
-		if int(reforged.get("bonus", {}).get("attack", 0)) != 9:
-			failures.append("reforge must recreate canonical item bonuses and reapply the preserved upgrade percentage")
+		var reforged_attack := float(reforged.get("bonus", {}).get("attack", 0))
+		if reforged_attack < 18.0 or reforged_attack > 37.0 or not (reforged.get("affixes", []) is Array) or reforged.get("affixes", []).size() != 2:
+			failures.append("reforge must regenerate rare-tier scaled bonuses and two fresh affixes before reapplying the preserved upgrade percentage")
 	var material_before_equipment := WorldState.create(20261135)
 	material_before_equipment["hero"] = {"inventoryInitialized":true,"level":1,"inventory":[
 		{"id":"ember-core","qty":1},
