@@ -404,19 +404,21 @@ static func _award_victory(world: Dictionary, enemy: Dictionary) -> String:
 			should_drop = drop_rng.next_float() < roll_chance
 		if should_drop:
 			var item_id := str(drops[drop_index])
-			if add_item(hero, item_id, 1):
+			var reward_result := add_item_or_store(hero, item_id, 1)
+			if bool(reward_result.get("ok", false)):
 				var item_definition := ItemCatalog.get_item(item_id)
 				if not item_definition.is_empty():
-					dropped_names.append(str(item_definition.get("name", item_id)))
+					dropped_names.append(str(item_definition.get("name", item_id)) + (" (отложено)" if bool(reward_result.get("stored", false)) else ""))
 
 	var herb_chance := EncounterGenerator.herb_drop_chance(bool(enemy.get("boss", false)), bool(enemy.get("elite", false)))
 	if drop_rng.next_float() < herb_chance:
 		var herb_id := "herb-life" if drop_rng.next_float() < 0.5 else "herb-moon"
 		var herb_quantity := EncounterGenerator.herb_drop_quantity(bool(enemy.get("boss", false)), bool(enemy.get("elite", false)))
-		if add_item(hero, herb_id, herb_quantity):
+		var herb_result := add_item_or_store(hero, herb_id, herb_quantity)
+		if bool(herb_result.get("ok", false)):
 			var herb_definition := ItemCatalog.get_item(herb_id)
 			if not herb_definition.is_empty():
-				dropped_names.append("%s x%d" % [str(herb_definition.get("name", herb_id)), herb_quantity])
+				dropped_names.append("%s x%d%s" % [str(herb_definition.get("name", herb_id)), herb_quantity, " (отложено)" if bool(herb_result.get("stored", false)) else ""])
 
 	var region_id := str(world.get("currentRegionId", "village"))
 	var persistent_id := str(enemy.get("persistentId", ""))
