@@ -98,6 +98,26 @@ func _initialize() -> void:
 		for required_npc_service_guard in ["world.duplicate(true)", "if not bool(result.get(\"ok\", false)):", "world = snapshot", "_save_world_or_restore(snapshot, \"Действие NPC отменено\")", "NpcEngineScript.heal(world)", "NpcEngineScript.use_well(world)", "NpcEngineScript.pay_bard(world)", "NpcEngineScript.take_blessing(world)", "NpcEngineScript.pet_cat(world)"]:
 			if not npc_service_source.contains(required_npc_service_guard):
 				failures.append("NPC village services must commit only successful actions and restore the full world after failures: %s" % required_npc_service_guard)
+		for transactional_fragment in [
+			"func _save_combat_or_restore(world_snapshot: Dictionary, combat_snapshot: Dictionary, failure_prefix: String) -> bool:",
+			"func _use_inventory_item(item_id: String) -> void:",
+			"Использование предмета отменено",
+			"Экипировка отменена",
+			"func _combat_block() -> void:",
+			"func _combat_attack() -> void:",
+			"func _use_combat_ability(ability_id: String) -> void:",
+			"func _cast_combat_spell(spell_id: String) -> void:",
+			"_save_combat_or_restore(world_snapshot, combat_snapshot, \"Ход боя отменён\")",
+			"_save_combat_or_restore(world_snapshot, combat_snapshot, \"Способность отменена\")",
+			"_save_combat_or_restore(world_snapshot, combat_snapshot, \"Заклинание отменено\")",
+			"func _travel_to(region_id: String) -> void:",
+			"_save_world_or_restore(snapshot, \"Переход отменён\")"
+		]:
+			if not controller_source.contains(transactional_fragment):
+				failures.append("inventory, travel and combat mutations must roll back when persistence fails: %s" % transactional_fragment)
+		var combat_save_guard_count := controller_source.split("_save_combat_or_restore(world_snapshot, combat_snapshot,").size() - 1
+		if combat_save_guard_count != 4:
+			failures.append("all four combat actions must restore both world and combat state when saving fails")
 		var event_claim_start := controller_source.find("func _claim_world_event(event_id: String) -> void:")
 		var event_claim_end := controller_source.find("\n\nfunc ", event_claim_start)
 		var event_claim_source := controller_source.substr(event_claim_start, event_claim_end - event_claim_start)
