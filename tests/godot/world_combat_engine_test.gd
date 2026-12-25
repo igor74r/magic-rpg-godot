@@ -31,6 +31,23 @@ func _initialize() -> void:
 	if not Combat.add_item(rarity_hero,"root-fiber",2,"rare") or int(rarity_hero.inventory[1].get("qty",0))!=3:
 		failures.append("items with matching rarity must still stack together")
 
+	# Inventory capacity mirrors the browser's weight and 30-slot limits.
+	var weight_limited_hero := {"str":10,"inventory":[]}
+	for index in range(10):
+		weight_limited_hero.inventory.append({"id":"ring-wolf-eye","qty":1})
+	if Combat.add_item(weight_limited_hero,"root-fiber",1):
+		failures.append("item grants must reject additions that exceed carrying weight")
+	var slot_limited_hero := {"str":1000,"inventory":[]}
+	for index in range(30):
+		slot_limited_hero.inventory.append({"id":"ring-wolf-eye","qty":1})
+	if Combat.add_item(slot_limited_hero,"ring-quiet-tide",1):
+		failures.append("item grants must reject additions beyond the 30 inventory slot limit")
+	var quest_capacity_hero := {"str":1,"inventory":[]}
+	for index in range(35):
+		quest_capacity_hero.inventory.append({"id":"root-fiber","qty":1})
+	if not Combat.add_item(quest_capacity_hero,"ancient-quest-scroll",1):
+		failures.append("quest items must remain exempt from inventory capacity restrictions")
+
 	if Combat.progression_exp_next(1) != 125 or Combat.progression_exp_next(11) != 259 or Combat.progression_exp_next(21) != 269 or Combat.progression_exp_next(31) != 369 or Combat.progression_exp_next(41) != 535 or Combat.progression_exp_next(51) != int(floor(535.0 * pow(51.0 / 50.0, 1.5))):
 		failures.append("native XP thresholds must match browser progression bands")
 	var progression_hero := {"class":"warrior","level":1,"exp":0,"expNext":125,"maxHp":170,"maxMp":100,"hp":170,"mp":100,"attack":22,"defense":16,"str":18,"int":4,"wis":7,"con":16,"dex":6,"statPoints":0,"passivePoints":0,"luck":5.0}
