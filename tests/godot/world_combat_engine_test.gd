@@ -26,10 +26,10 @@ func _initialize() -> void:
 	if Combat.mitigate_incoming_damage(100.0, 20.0) != 76 or Combat.mitigate_incoming_damage(100.0, 0.0) != 100 or Combat.mitigate_incoming_damage(100.0, -20.0) != 100:
 		failures.append("incoming damage mitigation must match the browser 100 / (100 + defense * 1.5) formula and clamp negative defense")
 	var rarity_hero := {"inventory":[{"id":"root-fiber","qty":2}]}
-	if not Combat.add_item(rarity_hero,"root-fiber",1,"rare") or rarity_hero.inventory.size()!=2 or str(rarity_hero.inventory[1].get("rarity",""))!="rare":
-		failures.append("rarity-bearing stack must not merge into an unrarified material stack")
-	if not Combat.add_item(rarity_hero,"root-fiber",2,"rare") or int(rarity_hero.inventory[1].get("qty",0))!=3:
-		failures.append("items with matching rarity must still stack together")
+	if not Combat.add_item(rarity_hero,"root-fiber",1,"rare") or rarity_hero.inventory.size()!=1 or int(rarity_hero.inventory[0].get("qty",0))!=3 or rarity_hero.inventory[0].has("rarity"):
+		failures.append("stackable rewards must merge into the plain browser-compatible stack regardless of rarity option")
+	if not Combat.add_item(rarity_hero,"root-fiber",2,"rare") or int(rarity_hero.inventory[0].get("qty",0))!=5:
+		failures.append("subsequent stackable rewards must continue merging into the same plain stack")
 
 	# Inventory capacity mirrors the browser's weight and 30-slot limits.
 	var weight_limited_hero := {"str":10,"inventory":[]}
