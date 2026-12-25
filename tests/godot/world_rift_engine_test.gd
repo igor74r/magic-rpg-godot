@@ -44,7 +44,7 @@ func _run() -> void:
 		reward_enemy["drops"] = []
 		Combat._award_victory(reward_world, reward_enemy)
 		if int(reward_world.hero.get("gold", -1)) != expected_gold:
-			failures.append("Rift victory gold must match browser base 15 percent, act, NG+ and floor multipliers")
+			failures.append("Rift victory gold mismatch: actual=%d expected=%d enemyGold=%d riftGoldMult=%.4f actMult=%.4f" % [int(reward_world.hero.get("gold", -1)), expected_gold, int(reward_enemy.get("gold", -1)), float(reward_enemy.get("riftGoldMult", -1.0)), Campaign.act_price_multiplier(reward_world.hero)])
 		var expected_hp := int(round(float(definition.get("hp", 0)) * float(rift_mult.hpMult) * 2.0))
 		var expected_attack := int(round(float(definition.get("attack", 0)) * float(rift_mult.atkMult) * 1.6))
 		if int(enemy.get("hp", 0)) != expected_hp:
