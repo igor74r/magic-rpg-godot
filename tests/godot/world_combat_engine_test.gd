@@ -97,6 +97,10 @@ func _initialize() -> void:
 	var parity_rng := WorldLootGenerator.create_state(0.314159)
 	if not is_equal_approx(WorldLootGenerator._next_float(parity_rng),0.18462002417072654) or not is_equal_approx(WorldLootGenerator._next_float(parity_rng),0.6541682125534862):
 		failures.append("equipment seed initialization and xorshift stream must match the browser's seeded random generator")
+	# Browser's stable remainder allocation preserves source stat-key order on ties.
+	var tied_bonus := WorldLootGenerator._scale_bonus({"attack":1,"defense":1},"common",WorldLootGenerator.create_state(0.314159))
+	if int(tied_bonus.get("attack",0)) != 1 or int(tied_bonus.get("defense",0)) != 0:
+		failures.append("equal stat-allocation remainders must preserve browser Object.keys order")
 	# Equipment generation must be reproducible and obey rarity/affix tiers.
 	var generated_item := WorldLootGenerator.generate(preload("res://godot/scripts/world_item_catalog.gd").get_item("iron-sword"),0.25,false,{},false,"legendary")
 	var repeated_item := WorldLootGenerator.generate(preload("res://godot/scripts/world_item_catalog.gd").get_item("iron-sword"),0.25,false,{},false,"legendary")
