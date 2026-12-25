@@ -1171,7 +1171,6 @@ static func add_item(hero: Dictionary, item_id: String, quantity: int = 1, rarit
 				hero["inventory"] = inventory
 				return true
 		var stack: Dictionary = {"id":item_id,"qty":quantity}
-		if not rarity.is_empty(): stack["rarity"] = rarity
 		inventory.append(stack)
 	else:
 		for index in range(quantity):
