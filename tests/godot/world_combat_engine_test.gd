@@ -66,9 +66,9 @@ func _initialize() -> void:
 		failures.append("pending rewards must transfer into inventory exactly once when capacity becomes available")
 
 	# Pending reward quantities follow JavaScript safe-integer rules, including integral floats.
-	var float_pending := {"str":1000,"inventory":[],"pendingLoot":[{"id":"iron-sword","qty":2.0,"rarity":"rare","seed":12345,"allowMythic":false}]}
+	var float_pending := {"str":1000,"inventory":[],"pendingLoot":[{"id":"iron-sword","qty":2.0,"rarity":"rare","seed":0.12345,"allowMythic":false}]}
 	var float_claim := Combat.claim_pending_loot(float_pending,0)
-	if not bool(float_claim.get("ok",false)) or not float_pending.pendingLoot.is_empty() or float_pending.inventory.size()!=1 or int(float_pending.inventory[0].get("seed",-1))!=12345 or str(float_pending.inventory[0].get("rarity",""))!="rare" or bool(float_pending.inventory[0].get("allowMythic",true)):
+	if not bool(float_claim.get("ok",false)) or not float_pending.pendingLoot.is_empty() or float_pending.inventory.size()!=1 or not is_equal_approx(float(float_pending.inventory[0].get("seed",-1)),0.12345) or str(float_pending.inventory[0].get("rarity",""))!="rare" or bool(float_pending.inventory[0].get("allowMythic",true)):
 		failures.append("claiming pending equipment must accept safe integral float quantities and preserve rarity and generation metadata")
 	for invalid_quantity in ["2",true,1.5,-1,9007199254740992]:
 		var invalid_pending := {"str":1000,"inventory":[],"pendingLoot":[{"id":"iron-sword","qty":invalid_quantity}]}
@@ -80,6 +80,20 @@ func _initialize() -> void:
 	var malformed_seed_claim := Combat.claim_pending_loot(malformed_seed,0)
 	if bool(malformed_seed_claim.get("ok",true)) or malformed_seed.pendingLoot.size()!=1:
 		failures.append("pending rewards must reject malformed generation seeds without losing the reward")
+
+	# Equipment generation must be reproducible and obey rarity/affix tiers.
+	var generated_item := WorldLootGenerator.generate(ItemCatalog.get_item("iron-sword"),0.25,false,{},false,"legendary")
+	var repeated_item := WorldLootGenerator.generate(ItemCatalog.get_item("iron-sword"),0.25,false,{},false,"legendary")
+	if generated_item.is_empty() or generated_item.rarity != "legendary" or generated_item.affixes.size()!=4 or generated_item.bonus.attack < 1 or generated_item != repeated_item:
+		failures.append("equipment rarity, scaled stats and affixes must be deterministic for a fixed seed")
+	var mythic_blocked := WorldLootGenerator.generate(ItemCatalog.get_item("iron-sword"),0.99999,false,{},false,"mythic")
+	var mythic_allowed := WorldLootGenerator.generate(ItemCatalog.get_item("iron-sword"),0.99999,true,{},false,"mythic")
+	if not mythic_blocked.is_empty() or mythic_allowed.is_empty() or mythic_allowed.rarity != "mythic" or mythic_allowed.affixes.size()!=5:
+		failures.append("mythic equipment must require explicit boss-authorized permission and receive five affixes")
+	var generated_hero := {"str":100,"inventory":[],"pendingLoot":[]}
+	var generated_result := Combat.add_item_or_store(generated_hero,"iron-sword",1,"",-1.0,true)
+	if not bool(generated_result.get("ok",false)) or generated_hero.inventory.size()!=1 or generated_hero.inventory[0].get("rarity","")=="common" and generated_hero.inventory[0].get("affixes",[]).size()!=0:
+		failures.append("equipment grants must create a rarity-bearing item instance with generated affix metadata")
 
 	if Combat.progression_exp_next(1) != 125 or Combat.progression_exp_next(11) != 259 or Combat.progression_exp_next(21) != 269 or Combat.progression_exp_next(31) != 369 or Combat.progression_exp_next(41) != 535 or Combat.progression_exp_next(51) != int(floor(535.0 * pow(51.0 / 50.0, 1.5))):
 		failures.append("native XP thresholds must match browser progression bands")
