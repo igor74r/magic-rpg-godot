@@ -130,9 +130,9 @@ func _initialize() -> void:
 			if not controller_source.contains(npc_persistence_fragment):
 				failures.append("NPC dialogue and timed world events must preserve state when saving fails: %s" % npc_persistence_fragment)
 		var process_start := controller_source.find("func _process(delta: float) -> void:")
-		var process_end := controller_source.find("\\n\\nfunc ", process_start)
+		var process_end := controller_source.find("\n\nfunc ", process_start)
 		var process_source := controller_source.substr(process_start, process_end - process_start)
-		if not process_source.contains("world = snapshot") or not process_source.contains("WorldStateRepositoryScript.save_world(world)"):
+		if not process_source.contains("event_snapshot") or not process_source.contains("clock_snapshot") or not process_source.contains("campaign_snapshot") or not process_source.contains("WorldStateRepositoryScript.save_world(world)"):
 			failures.append("timed world-event changes must roll back if persistence fails")
 		var event_claim_start := controller_source.find("func _claim_world_event(event_id: String) -> void:")
 		var event_claim_end := controller_source.find("\n\nfunc ", event_claim_start)
