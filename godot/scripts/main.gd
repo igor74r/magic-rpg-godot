@@ -52,6 +52,11 @@ var browser_import_dialog: FileDialog
 var browser_export_dialog: FileDialog
 
 
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_RESIZED:
+		_update_responsive_layout()
+
+
 func _ready() -> void:
 	world = WorldStateRepositoryScript.load_world()
 	DailyQuestScript.get_quests(world)
@@ -69,7 +74,7 @@ func _build_exploration_ui() -> void:
 	_insert_before_spacer(detail_label)
 
 	map_view = WorldMapViewScript.new()
-	map_view.custom_minimum_size = Vector2(320, 240)
+	map_view.custom_minimum_size = Vector2(240, 180)
 	map_view.connect("npc_clicked", Callable(self, "_on_map_npc_clicked"))
 	map_view.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_insert_before_spacer(map_view)
@@ -178,6 +183,15 @@ func _build_exploration_ui() -> void:
 	hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	hint.add_theme_font_size_override("font_size", 13)
 	_insert_before_spacer(hint)
+	_update_responsive_layout()
+
+
+func _update_responsive_layout() -> void:
+	if routes_container == null or map_view == null:
+		return
+	var content_width := maxf(0.0, size.x - 48.0)
+	routes_container.columns = 1 if content_width < 480.0 else (2 if content_width < 900.0 else 3)
+	map_view.custom_minimum_size = Vector2(240, 180) if content_width < 480.0 else Vector2(320, 240)
 
 
 func _build_browser_save_controls() -> void:
