@@ -30,6 +30,9 @@ func _initialize() -> void:
 		failures.append("stackable rewards must merge into the plain browser-compatible stack regardless of rarity option")
 	if not Combat.add_item(rarity_hero,"root-fiber",2,"rare") or int(rarity_hero.inventory[0].get("qty",0))!=5:
 		failures.append("subsequent stackable rewards must continue merging into the same plain stack")
+	var unsafe_quantity_hero := {"str":1000000000000000,"inventory":[]}
+	if Combat.add_item(unsafe_quantity_hero,"root-fiber",9007199254740992):
+		failures.append("inventory grants must reject quantities above JavaScript's safe-integer limit")
 
 	# Inventory capacity mirrors the browser's weight and 30-slot limits.
 	var weight_limited_hero := {"str":10,"inventory":[]}
