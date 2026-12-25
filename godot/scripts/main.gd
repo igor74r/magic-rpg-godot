@@ -391,6 +391,22 @@ func _refresh_inventory() -> void:
 	var heading := Label.new()
 	heading.text = "HP %d/%d · Ресурс %d/%d · Предметов: %d" % [int(hero.hp),int(hero.maxHp),int(hero.mp),int(hero.maxMp),hero.inventory.size()]
 	inventory_container.add_child(heading)
+	var pending_loot: Array = hero.get("pendingLoot", []) if hero.get("pendingLoot", []) is Array else []
+	if not pending_loot.is_empty():
+		var pending_heading := Label.new()
+		pending_heading.text = "ОТЛОЖЕННЫЕ НАГРАДЫ · %d" % pending_loot.size()
+		inventory_container.add_child(pending_heading)
+		for pending_index in range(pending_loot.size()):
+			var pending_entry: Variant = pending_loot[pending_index]
+			if not pending_entry is Dictionary:
+				continue
+			var pending_item := WorldItemCatalogScript.get_item(str(pending_entry.get("id", "")))
+			if pending_item.is_empty():
+				continue
+			var pending_button := Button.new()
+			pending_button.text = "Забрать: %s ×%d" % [str(pending_item.get("name", "Предмет")), int(pending_entry.get("qty", 1))]
+			pending_button.pressed.connect(_claim_pending_loot.bind(pending_index))
+			inventory_container.add_child(pending_button)
 	for index in range(hero.inventory.size()):
 		var instance: Dictionary = hero.inventory[index]
 		var item := WorldItemCatalogScript.get_item(str(instance.get("id","")))
@@ -1448,6 +1464,16 @@ func _select_hero_class(class_id: String) -> void:
 		return
 	_refresh_inventory()
 
+
+func _claim_pending_loot(index: int) -> void:
+	var snapshot := world.duplicate(true)
+	var hero := CombatEngineScript.ensure_hero(world)
+	var result: Dictionary = CombatEngineScript.claim_pending_loot(hero, index)
+	status_label.text = str(result.get("message", ""))
+	if bool(result.get("ok", false)) and not _save_world_or_restore(snapshot, "Получение награды отменено"):
+		_refresh_inventory()
+		return
+	_refresh_inventory()
 
 func _use_inventory_item(item_id: String) -> void:
 	var result := CombatEngineScript.use_item(world,item_id)
