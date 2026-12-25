@@ -182,7 +182,8 @@ static func open_daily_chest(world: Dictionary, now_ms: int = -1) -> Dictionary:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = int(WorldRandom.derive_seed([world.get("seed", 1), current_ms, "daily-chest"]))
 	var item_id := str(pool[rng.randi_range(0, pool.size() - 1)])
-	if not WorldCombatEngine.add_item(hero, item_id, 1):
+	var item_result: Dictionary = WorldCombatEngine.add_item_or_store(hero, item_id, 1)
+	if not bool(item_result.get("ok", false)):
 		return {"ok": false, "message": "Не удалось подготовить предмет ежедневной награды."}
 	hero["gold"] = gold + 8
 	stats["goldEarned"] = earned + 8
@@ -191,4 +192,5 @@ static func open_daily_chest(world: Dictionary, now_ms: int = -1) -> Dictionary:
 	hero["stats"] = stats
 	world["hero"] = hero
 	var achievements: Array = preload("res://godot/scripts/world_achievement_engine.gd").evaluate(world)
-	return {"ok": true, "message": "Ежедневный сундук открыт: +8 золота и %s." % item_id, "itemId": item_id, "gold": 8, "achievements": achievements}
+	var reward_note := " (предмет сохранён в отложенных наградах)" if bool(item_result.get("stored", false)) else ""
+	return {"ok": true, "message": "Ежедневный сундук открыт: +8 золота и %s%s." % [item_id, reward_note], "itemId": item_id, "itemStored": bool(item_result.get("stored", false)), "gold": 8, "achievements": achievements}
