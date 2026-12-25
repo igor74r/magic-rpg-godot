@@ -48,7 +48,7 @@ func _initialize() -> void:
 			"func _claim_daily_quest(quest_id: String) -> void:",
 			"if not _save_world_or_restore(snapshot, \"Получение ежедневной награды отменено\"):",
 			"func _claim_campaign_mission() -> void:",
-			"if not CombatEngineScript.add_item(hero, str(reward.itemId), 1):",
+			"var item_result: Dictionary = CombatEngineScript.add_item_or_store(hero, str(reward.itemId), 1)",
 			"func _allocate_passive(node_id: String) -> void:",
 			"func _reset_passives() -> void:",
 			"func _take_class_talent(talent_id: String) -> void:",
@@ -60,8 +60,9 @@ func _initialize() -> void:
 		var campaign_claim_start := controller_source.find("func _claim_campaign_mission() -> void:")
 		var campaign_claim_end := controller_source.find("\n\nfunc ", campaign_claim_start)
 		var campaign_claim_source := controller_source.substr(campaign_claim_start, campaign_claim_end - campaign_claim_start)
-		if campaign_claim_source.find("add_item(hero, str(reward.itemId), 1)") > campaign_claim_source.find('hero["gold"]') or campaign_claim_source.find("add_item(hero, str(reward.itemId), 1)") > campaign_claim_source.find("_save_world_or_restore(snapshot"):
-			failures.append("campaign reward inventory capacity must be validated before crediting rewards or committing the save")
+		var campaign_item_grant := campaign_claim_source.find("add_item_or_store(hero, str(reward.itemId), 1)")
+		if campaign_item_grant < 0 or campaign_item_grant > campaign_claim_source.find('hero["gold"]') or campaign_item_grant > campaign_claim_source.find("_save_world_or_restore(snapshot"):
+			failures.append("campaign reward item must be safely granted or deferred before crediting rewards or committing the save")
 		if not campaign_claim_source.contains("world = snapshot"):
 			failures.append("campaign reward failures must restore the full pre-claim world snapshot")
 		var commerce_actions := [
