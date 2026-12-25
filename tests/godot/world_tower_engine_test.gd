@@ -31,6 +31,17 @@ func _initialize()->void:
 			failures.append("guardian floor %d must contain four regular enemies and one guardian" % floor_number)
 		if not bool(definition.get("guardian", false)) and definition.get("enemyIds", []).size() != 4:
 			failures.append("regular floor %d must contain exactly four enemies" % floor_number)
+	var reward_world:=WorldState.create(4400)
+	reward_world["hero"]={"level":60,"ngPlus":2,"towerBest":0,"campaignClaimed":{}}
+	var reward_enemy:Dictionary=Tower._enemy(reward_world,"goblin",5,0)
+	var reward_base:Dictionary=EnemyCatalog.get_enemy("goblin")
+	var reward_mult:Dictionary=Tower.multipliers(5)
+	var expected_tower_exp:=int(round(float(reward_base.get("exp",0))*float(reward_mult.expMult)*1.6))
+	var expected_tower_gold:=int(round(float(reward_base.get("gold",0))*0.15*1.0*1.6*float(reward_mult.goldMult)))
+	if int(reward_enemy.get("exp",0))!=expected_tower_exp:
+		failures.append("Tower experience must include both floor and New Game Plus multipliers")
+	if int(reward_enemy.get("gold",0))!=expected_tower_gold:
+		failures.append("Tower gold must include 15 percent base reward, act economy, NG+ and floor multipliers")
 	var world:=WorldState.create(4455)
 	world["hero"]={"level":1,"classChosen":true,"towerBest":0,"class":"warrior","hp":100,"maxHp":100,"attack":1000,"defense":10,"inventory":[],"gold":0,"exp":0}
 	var entered:=Tower.begin_floor(world)
