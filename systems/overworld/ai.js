@@ -11,7 +11,7 @@ import { openChest } from './spawn.js';
 import { recordRegionEnemyRespawned } from '../region-state.js';
 import { enterCombat } from './combat.js';
 import { updateParticles } from './particles.js';
-import { getMovementDelta, resolveSweptMovement, getCameraPosition } from './movement.js';
+import { getMovementDelta, resolveSweptMovement, getCameraPosition, getBoundedWanderDelta } from './movement.js';
 import { getEnemyGroupBehaviors, getEnemySteering, getEnemyEngagementRange } from './enemy-ai.js';
 
 const VIEW_W = 800, VIEW_H = 500;
@@ -149,8 +149,12 @@ export function updateOverworld(dt) {
       npc.wanderDy = (npc.homeY - npc.y) / (dHome || 1);
     }
     const spd = (npc.wanderSpeed || 0.5) * dt;
+    const wanderDelta = getBoundedWanderDelta(
+      npc.x, npc.y, npc.homeX, npc.homeY,
+      npc.wanderDx * spd, npc.wanderDy * spd, wanderRadius
+    );
     const others = [...ow.npcs, ...ow.enemies, ow.player];
-    if (!moveActor(ow, npc, npc.wanderDx * spd, npc.wanderDy * spd, npc.collisionRadius || NPC_COLLISION_RADIUS, others)) {
+    if (!moveActor(ow, npc, wanderDelta.x, wanderDelta.y, npc.collisionRadius || NPC_COLLISION_RADIUS, others)) {
       npc.wanderDx = -npc.wanderDx;
       npc.wanderDy = -npc.wanderDy;
     }
