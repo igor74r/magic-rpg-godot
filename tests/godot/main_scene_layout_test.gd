@@ -39,6 +39,11 @@ func _initialize() -> void:
 			"if not _save_world_or_restore(snapshot, \"Вход в Башню отменён\"):",
 			"func _start_rift_area(location_id: String) -> void:",
 			"if not _save_world_or_restore(snapshot, \"Вход в Разлом отменён\")",
+			"func _abandon_tower() -> void:",
+			"if not _save_world_or_restore(snapshot, \"Выход из Башни отменён\"):",
+			"func _abandon_rift() -> void:",
+			"if not _save_world_or_restore(snapshot, \"Выход из Разлома отменён\"):",
+
 			"_complete_tower_victory(defeated_enemy)",
 			"_handle_combat_victory(combat_state.get(\"enemy\", {}))"
 		]:
