@@ -806,9 +806,30 @@ static func cast_spell(world: Dictionary, combat: Dictionary, spell_id: String) 
 	if not (hero.get("spells", []) as Array).has(spell_id):
 		return {"ok":false,"message":"Заклинание неизвестно герою."}
 	var spell: Dictionary = ClassCatalog.get_spell(spell_id)
-	if spell.is_empty() or int(hero.mp) < int(spell.get("cost", 0)):
+	if spell.is_empty():
+		return {"ok":false,"message":"Заклинание неизвестно."}
+	if str(hero.get("class", "warrior")) == "warrior":
+		return {"ok":false,"message":"Воин не умеет колдовать."}
+	var is_sacrifice := spell.has("selfDamagePct")
+	var hp_cost := 0
+	if is_sacrifice:
+		var self_damage_pct := float(spell.get("selfDamagePct", -1.0))
+		var restore_mp: Variant = spell.get("restoreMp", null)
+		if not is_finite(self_damage_pct) or self_damage_pct < 0.0 or self_damage_pct > 1.0 or not (restore_mp is int or restore_mp is float) or not is_finite(float(restore_mp)) or float(restore_mp) < 0.0:
+			return {"ok":false,"message":"Параметры заклинания некорректны."}
+		hp_cost = int(ceil(float(hero.maxHp) * self_damage_pct))
+		if int(hero.hp) <= hp_cost:
+			return {"ok":false,"message":"Недостаточно здоровья для Жертвы."}
+	var free_mana := _has_combat_effect(hero, "manaShield", "effects")
+	var spell_cost := int(spell.get("cost", 0))
+	if not is_sacrifice and not free_mana and int(hero.mp) < spell_cost:
 		return {"ok":false,"message":"Недостаточно маны."}
-	hero["mp"] = int(hero.mp) - int(spell.get("cost", 0))
+	if not is_sacrifice and not free_mana:
+		hero["mp"] = int(hero.mp) - spell_cost
+	elif free_mana and not is_sacrifice and spell_cost > 0:
+		# The browser leaves manaShield active for its normal effect tick but
+		# explicitly skips the mana charge for this spell.
+		pass
 	var enemy: Dictionary = combat.get("enemy", {})
 	var lines: Array[String] = [str(spell.name)]
 	var non_damage_spell := spell.has("heal") or spell.has("selfDamagePct") or spell.has("selfEffect")
@@ -818,9 +839,6 @@ static func cast_spell(world: Dictionary, combat: Dictionary, spell_id: String) 
 		hero["hp"] = int(hero.hp) + maxi(0, restored)
 		lines.append("Восстановлено %d HP." % maxi(0, restored))
 	elif spell.has("selfDamagePct"):
-		var hp_cost := int(ceil(float(hero.maxHp) * float(spell.selfDamagePct)))
-		if int(hero.hp) <= hp_cost:
-			return {"ok":false,"message":"Недостаточно здоровья для Жертвы."}
 		hero["hp"] = int(hero.hp) - hp_cost
 		hero["mp"] = mini(int(hero.maxMp), int(hero.mp) + int(spell.get("restoreMp", 0)))
 		lines.append("Здоровье обменено на ману.")
