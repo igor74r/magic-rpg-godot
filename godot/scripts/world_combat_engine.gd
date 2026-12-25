@@ -1158,7 +1158,7 @@ static func _can_add_inventory_item(hero: Dictionary, item: Dictionary, item_id:
 
 static func add_item(hero: Dictionary, item_id: String, quantity: int = 1, rarity: String = "") -> bool:
 	var item := ItemCatalog.get_item(item_id)
-	if item.is_empty() or quantity < 1:
+	if item.is_empty() or quantity < 1 or quantity > 9007199254740991:
 		return false
 	if not _can_add_inventory_item(hero, item, item_id, quantity, rarity):
 		return false
