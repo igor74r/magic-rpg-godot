@@ -1127,7 +1127,7 @@ static func _can_add_inventory_item(hero: Dictionary, item: Dictionary, item_id:
 	var matching_stack: Dictionary = {}
 	if stackable:
 		for entry in inventory:
-			if entry is Dictionary and str(entry.get("id", "")) == item_id and str(entry.get("rarity", "")) == rarity:
+			if entry is Dictionary and str(entry.get("id", "")) == item_id and str(entry.get("rarity", "")).is_empty():
 				matching_stack = entry
 				break
 	if not matching_stack.is_empty():
@@ -1166,7 +1166,7 @@ static func add_item(hero: Dictionary, item_id: String, quantity: int = 1, rarit
 	var stackable := str(item.get("type", "")) in ["consumable","scroll","quest","material","rune"]
 	if stackable:
 		for instance in inventory:
-			if str(instance.get("id", "")) == item_id and str(instance.get("rarity", "")) == rarity:
+			if str(instance.get("id", "")) == item_id and str(instance.get("rarity", "")).is_empty():
 				instance["qty"] = int(instance.get("qty", 1)) + quantity
 				hero["inventory"] = inventory
 				return true
