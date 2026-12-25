@@ -93,6 +93,10 @@ func _initialize() -> void:
 	if bool(malformed_seed_claim.get("ok",true)) or malformed_seed.pendingLoot.size()!=1:
 		failures.append("pending rewards must reject malformed generation seeds without losing the reward")
 
+	# Seeded xorshift values must exactly match systems/inventory.js createSeededRandom.
+	var parity_rng := WorldLootGenerator.create_state(0.314159)
+	if not is_equal_approx(WorldLootGenerator._next_float(parity_rng),0.18462002417072654) or not is_equal_approx(WorldLootGenerator._next_float(parity_rng),0.6541682125534862):
+		failures.append("equipment seed initialization and xorshift stream must match the browser's seeded random generator")
 	# Equipment generation must be reproducible and obey rarity/affix tiers.
 	var generated_item := WorldLootGenerator.generate(preload("res://godot/scripts/world_item_catalog.gd").get_item("iron-sword"),0.25,false,{},false,"legendary")
 	var repeated_item := WorldLootGenerator.generate(preload("res://godot/scripts/world_item_catalog.gd").get_item("iron-sword"),0.25,false,{},false,"legendary")
