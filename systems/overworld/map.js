@@ -40,15 +40,29 @@ export function hashString(str) {
 export function generateVillageMap(cols, rows) {
   const grid = Array.from({ length: rows }, () => Array(cols).fill(0));
   const stampRoad = (x, y, width = 2) => {
-    const radius = Math.max(0, Math.floor((width - 1) / 2));
+    const safeWidth = Number.isFinite(width) ? Math.max(1, Math.floor(width)) : 1;
+    if (safeWidth % 2 === 0) {
+      // Even widths need an asymmetric footprint around the anchor. Without
+      // this branch width=2 collapsed to radius=0 and stamped a one-tile path.
+      // A compact square keeps both axes at the requested width at junctions.
+      const start = -safeWidth / 2;
+      const end = safeWidth / 2 - 1;
+      for (let oy = start; oy <= end; oy++) {
+        for (let ox = start; ox <= end; ox++) {
+          if (grid[y + oy]?.[x + ox] !== undefined) grid[y + oy][x + ox] = 1;
+        }
+      }
+      return;
+    }
+
+    const radius = (safeWidth - 1) / 2;
     for (let oy = -radius; oy <= radius; oy++) {
       for (let ox = -radius; ox <= radius; ox++) {
-        // A softened diamond keeps the path edge stepped, not square and rigid.
-        if (Math.abs(ox) + Math.abs(oy) > radius + (width % 2 ? 0 : 1)) continue;
+        // Odd-width roads keep the softened diamond profile.
+        if (Math.abs(ox) + Math.abs(oy) > radius) continue;
         if (grid[y + oy]?.[x + ox] !== undefined) grid[y + oy][x + ox] = 1;
       }
     }
-    if (grid[y]?.[x] !== undefined) grid[y][x] = 1;
   };
 
   // Walk a sequence of waypoints with a deterministic, 4-connected raster line.
