@@ -487,8 +487,11 @@ func _resume_tower() -> void:
 
 
 func _abandon_tower() -> void:
+	var snapshot := world.duplicate(true)
 	if TowerEngineScript.abandon(world):
-		WorldStateRepositoryScript.save_world(world)
+		if not _save_world_or_restore(snapshot, "Выход из Башни отменён"):
+			_refresh_tower()
+			return
 		status_label.text = "Вы покинули Башню. Рекорд не изменён."
 	_refresh_tower()
 
@@ -568,8 +571,11 @@ func _resume_rift() -> void:
 
 
 func _abandon_rift() -> void:
+	var snapshot := world.duplicate(true)
 	if RiftEngineScript.abandon(world):
-		WorldStateRepositoryScript.save_world(world)
+		if not _save_world_or_restore(snapshot, "Выход из Разлома отменён"):
+			_refresh_rift()
+			return
 		status_label.text = "Вы покинули Разлом. Рекорд не изменён."
 	_refresh_rift()
 
