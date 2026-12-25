@@ -746,6 +746,23 @@ func _initialize() -> void:
 	if not ice_result.ok or Combat._has_effect(ice_enemy,"burn") or not Combat._has_effect(ice_enemy,"slow"):
 		failures.append("ice bolt must consume burn and apply slow according to its ice element")
 
+	# Invalid Sacrifice must not consume mana or advance combat state.
+	var sacrifice_world := WorldState.create(1120)
+	sacrifice_world["hero"] = {"class":"mage","level":1,"hp":20,"maxHp":100,"mp":90,"maxMp":100,"str":4,"int":10,"con":0,"dex":8,"gold":0,"inventory":[],"equipped":{},"spells":["sacrifice"],"buffs":[],"effects":[],"cooldowns":{}}
+	var sacrifice_enemy := {"name":"Проверочный враг","enemyId":"goblin","persistentId":"sacrifice-invalid-test","hp":100,"maxHp":100,"attack":1,"defense":0,"exp":1,"gold":0,"boss":false,"dead":false,"drops":[],"dropSeed":20}
+	var sacrifice_fight := Combat.begin(sacrifice_enemy)
+	var sacrifice_result: Dictionary = Combat.cast_spell(sacrifice_world,sacrifice_fight,"sacrifice")
+	if bool(sacrifice_result.get("ok",true)) or int(sacrifice_world.hero.hp) != 20 or int(sacrifice_world.hero.mp) != 90 or str(sacrifice_fight.turn) != "player":
+		failures.append("an unaffordable Sacrifice must reject before mutating health, mana or turn state")
+	# Mana Shield mirrors the browser free-cast path without changing the mana balance.
+	var free_spell_world := WorldState.create(1121)
+	free_spell_world["hero"] = {"class":"mage","level":1,"hp":100,"maxHp":100,"mp":0,"maxMp":100,"str":4,"int":10,"con":0,"dex":8,"gold":0,"inventory":[],"equipped":{},"spells":["fireball"],"buffs":[],"effects":[{"id":"manaShield","duration":2}],"cooldowns":{}}
+	var free_spell_enemy := {"name":"Проверочный враг","enemyId":"goblin","persistentId":"free-mana-spell-test","hp":1000,"maxHp":1000,"attack":1,"defense":0,"exp":1,"gold":0,"boss":false,"dead":false,"drops":[],"dropSeed":21}
+	var free_spell_fight := Combat.begin(free_spell_enemy)
+	var free_spell_result: Dictionary = Combat.cast_spell(free_spell_world,free_spell_fight,"fireball")
+	if not bool(free_spell_result.get("ok",false)) or int(free_spell_world.hero.mp) != 0:
+		failures.append("Mana Shield must permit a spell cast without spending mana")
+
 	if not failures.is_empty():
 		for failure in failures:
 			push_error(failure)
