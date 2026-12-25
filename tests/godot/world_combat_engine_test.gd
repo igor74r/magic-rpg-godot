@@ -329,6 +329,20 @@ func _initialize() -> void:
 		failures.append("weapon must equip into its matching slot")
 	if Combat.effective_stat(inventory_world.hero,"attack") <= int(inventory_world.hero.attack):
 		failures.append("equipped weapon bonus must affect effective attack")
+
+	# With both ring slots occupied, equip replaces the lower-scored ring (browser parity).
+	var ring_world := WorldState.create(997)
+	var ring_hero: Dictionary = Combat.ensure_hero(ring_world)
+	ring_hero["inventoryInitialized"] = true
+	ring_hero["inventory"] = [{"id":"ring-wolf-eye","qty":1,"runes":[],"bonus":{}}]
+	ring_hero["equipped"] = {
+		"ring1":{"id":"ring-quiet-tide","qty":1,"runes":[],"bonus":{}},
+		"ring2":{"id":"ring-wolf-eye","qty":1,"runes":[],"bonus":{}}
+	}
+	ring_world["hero"] = ring_hero
+	var ring_result: Dictionary = Combat.equip_item(ring_world, 0)
+	if not ring_result.ok or str(ring_world.hero.equipped.ring1.get("id","")) != "ring-wolf-eye" or str(ring_world.hero.equipped.ring2.get("id","")) != "ring-wolf-eye":
+		failures.append("equipping a third ring must replace the lower-scored ring and preserve the stronger ring")
 	var scroll_world := WorldState.create(995)
 	var scroll_hero := Combat.ensure_hero(scroll_world)
 	Combat.add_item(scroll_hero,"scroll-lightning",1)
