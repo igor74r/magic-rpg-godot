@@ -463,12 +463,15 @@ func _refresh_tower() -> void:
 
 
 func _start_tower() -> void:
+	var snapshot := world.duplicate(true)
 	var result: Dictionary = TowerEngineScript.begin_floor(world)
 	if not bool(result.get("ok", false)):
 		status_label.text = str(result.get("message", "Не удалось начать Башню."))
 		return
+	if not _save_world_or_restore(snapshot, "Вход в Башню отменён"):
+		_refresh_tower()
+		return
 	status_label.text = str(result.message)
-	WorldStateRepositoryScript.save_world(world)
 	_begin_combat(result.enemy)
 	_refresh_tower()
 
@@ -542,12 +545,15 @@ func _refresh_rift() -> void:
 
 
 func _start_rift_area(location_id: String) -> void:
+	var snapshot := world.duplicate(true)
 	var result: Dictionary = RiftEngineScript.begin_area(world, location_id)
 	if not bool(result.get("ok", false)):
 		status_label.text = str(result.get("message", "Не удалось войти в Разлом."))
 		return
+	if not _save_world_or_restore(snapshot, "Вход в Разлом отменён"):
+		_refresh_rift()
+		return
 	status_label.text = str(result.message)
-	WorldStateRepositoryScript.save_world(world)
 	_begin_combat(result.enemy)
 	_refresh_rift()
 
