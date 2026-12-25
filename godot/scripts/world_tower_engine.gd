@@ -51,9 +51,7 @@ static func _enemy(world:Dictionary,id:String,floor:int,index:int)->Dictionary:
 	enemy["hp"]=maxi(1,int(round(float(base.get("hp",1))*mult.hpMult*ng_hp_mult)))
 	enemy["maxHp"]=enemy.hp
 	enemy["attack"]=maxi(1,int(round(float(base.get("attack",1))*mult.atkMult*ng_other_mult)))
-	var hero:Dictionary=world.get("hero",{})
-	var ng_cycle:=maxi(0,int(hero.get("ngPlus",0)))
-	var ng_reward_mult:=1.0+0.3*float(ng_cycle)
+	var ng_reward_mult:=ng_other_mult
 	var act_price_mult:=preload("res://godot/scripts/world_campaign_engine.gd").act_price_multiplier(hero)
 	# Browser victory rewards use base enemy rewards multiplied by NG+ and
 	# Tower floor curves; gold also applies the standard 15% and act economy.
