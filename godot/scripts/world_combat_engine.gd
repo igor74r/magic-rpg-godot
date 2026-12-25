@@ -1187,6 +1187,84 @@ static func use_item(world: Dictionary, item_id: String) -> Dictionary:
 	world["hero"] = hero
 	return {"ok":true,"message":"Использовано: %s." % str(item.name)}
 
+static func _equipment_score(instance: Variant) -> float:
+	if instance == null:
+		return 0.0
+	var item_id := str(instance if instance is String else instance.get("id", ""))
+	var item: Dictionary = ItemCatalog.get_item(item_id)
+	if item.is_empty():
+		return 0.0
+	var bonus: Dictionary = item.get("bonus", {}).duplicate(true)
+	if instance is Dictionary:
+		var instance_bonus: Variant = instance.get("bonus", {})
+		if instance_bonus is Dictionary:
+			for key in instance_bonus:
+				bonus[key] = instance_bonus[key]
+		var rune_ids: Variant = instance.get("runes", [])
+		if rune_ids is Array:
+			for rune_id in rune_ids:
+				var rune: Dictionary = ItemCatalog.get_item(str(rune_id))
+				var rune_bonus: Variant = rune.get("runeBonus", {})
+				if rune_bonus is Dictionary:
+					for key in rune_bonus:
+						bonus[key] = float(bonus.get(key, 0.0)) + float(rune_bonus[key])
+	var score := float(bonus.get("attack", 0.0)) + float(bonus.get("magic", 0.0))
+	var defense := float(bonus.get("defense", 0.0))
+	if is_zero_approx(defense):
+		defense = float(bonus.get("armor", 0.0))
+	score += defense + float(bonus.get("dex", 0.0))
+	score += float(bonus.get("armorPen", 0.0)) * 2.0
+	score += float(bonus.get("dodgeChance", 0.0)) * 100.0
+	score += float(bonus.get("critChance", 0.0)) * 100.0
+	score += float(bonus.get("blockChance", 0.0)) * 80.0
+	score += float(bonus.get("blockPower", 0.0)) * 60.0
+	return score
+
+
+static func _inventory_item_weight(item: Dictionary) -> float:
+	var explicit_weight: Variant = item.get("weight", null)
+	if explicit_weight is int or explicit_weight is float:
+		return maxf(0.0, float(explicit_weight))
+	match str(item.get("type", "")):
+		"quest":
+			return 0.0
+		"weapon", "head", "helmet", "shoulders", "chest", "armor", "gloves", "bracers", "wrists", "legs", "greaves", "boots", "shield", "offhand", "ring", "amulet", "seal", "cloak", "back":
+			return 5.0
+		"material", "consumable":
+			return 0.5
+		"rune", "scroll":
+			return 0.2
+		_:
+			return 1.0
+
+
+static func _can_return_equipment_to_inventory(hero: Dictionary, inventory: Array, instance: Variant) -> bool:
+	var item_id := str(instance if instance is String else instance.get("id", ""))
+	var item: Dictionary = ItemCatalog.get_item(item_id)
+	if item.is_empty():
+		return false
+	var strength_value: Variant = hero.get("str", 10)
+	var strength := float(strength_value) if strength_value is int or strength_value is float else 10.0
+	var capacity := maxf(10.0, strength * 5.0) if is_finite(strength * 5.0) else 10.0
+	var weight := _inventory_item_weight(item)
+	var quantity_value: Variant = instance.get("qty", 1) if instance is Dictionary else 1
+	var quantity := int(quantity_value) if quantity_value is int and int(quantity_value) > 0 else 1
+	var next_weight := 0.0
+	var slots := 0
+	for entry in inventory:
+		var entry_id := str(entry.get("id", "")) if entry is Dictionary else str(entry)
+		var entry_item: Dictionary = ItemCatalog.get_item(entry_id)
+		var entry_qty_value: Variant = entry.get("qty", 1) if entry is Dictionary else 1
+		var entry_qty := int(entry_qty_value) if entry_qty_value is int and int(entry_qty_value) > 0 else 1
+		next_weight += _inventory_item_weight(entry_item) * float(entry_qty)
+		if not ["quest", "material"].has(str(entry_item.get("type", ""))):
+			slots += 1
+	if not ["quest", "material"].has(str(item.get("type", ""))):
+		slots += 1
+	next_weight += weight * float(quantity)
+	return slots <= 30 and next_weight <= capacity + 0.000000001
+
+
 static func equip_item(world: Dictionary, inventory_index: int) -> Dictionary:
 	var hero := ensure_hero(world)
 	var inventory: Array = hero.get("inventory", [])
@@ -1200,14 +1278,24 @@ static func equip_item(world: Dictionary, inventory_index: int) -> Dictionary:
 		if ItemCatalog.SLOT_TYPES[candidate].has(item_type):
 			slot = str(candidate)
 			break
-	if item_type == "ring":
-		slot = "ring1" if hero.equipped.get("ring1",null) == null else "ring2"
-	if slot.is_empty():
+	if item.is_empty():
 		return {"ok":false,"message":"Этот предмет нельзя надеть."}
 	var equipped: Dictionary = hero.get("equipped", {})
+	if item_type == "ring":
+		if equipped.get("ring1", null) == null:
+			slot = "ring1"
+		elif equipped.get("ring2", null) == null:
+			slot = "ring2"
+		else:
+			slot = "ring1" if _equipment_score(equipped.get("ring1")) <= _equipment_score(equipped.get("ring2")) else "ring2"
+	if slot.is_empty():
+		return {"ok":false,"message":"Этот предмет нельзя надеть."}
 	var previous = equipped.get(slot,null)
 	inventory.remove_at(inventory_index)
 	if previous != null:
+		if not _can_return_equipment_to_inventory(hero, inventory, previous):
+			inventory.insert(inventory_index, instance)
+			return {"ok":false,"message":"В инвентаре недостаточно места для заменяемого предмета."}
 		inventory.append(previous)
 	equipped[slot] = instance
 	hero["inventory"] = inventory
