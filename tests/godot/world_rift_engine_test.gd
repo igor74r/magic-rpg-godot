@@ -5,6 +5,7 @@ const WorldState = preload("res://godot/scripts/world_state.gd")
 const Enemies = preload("res://godot/scripts/world_enemy_catalog.gd")
 const Daily = preload("res://godot/scripts/world_daily_quest_engine.gd")
 const Campaign = preload("res://godot/scripts/world_campaign_engine.gd")
+const Combat = preload("res://godot/scripts/world_combat_engine.gd")
 
 
 func _initialize() -> void:
@@ -34,8 +35,16 @@ func _run() -> void:
 		var rift_mult: Dictionary = Campaign.get_rift_multiplier(10)
 		var ng_reward_mult := 1.0 + 0.3 * float(world.hero.get("ngPlus", 0))
 		var expected_gold := int(round(float(definition.get("gold", 0)) * 0.15 * Campaign.act_price_multiplier(world.hero) * ng_reward_mult * float(rift_mult.goldMult)))
-		if float(enemy.get("riftGoldMult", 1.0)) * float(enemy.get("gold", 0)) * 0.15 * Campaign.act_price_multiplier(world.hero) < 0.0:
-			failures.append("Rift reward gold multiplier must remain non-negative")
+		var reward_world := WorldState.create(20261109)
+		reward_world["hero"] = world.hero.duplicate(true)
+		reward_world["hero"]["gold"] = 0
+		var reward_enemy := enemy.duplicate(true)
+		reward_enemy["hp"] = 0
+		reward_enemy["dead"] = true
+		reward_enemy["drops"] = []
+		Combat._award_victory(reward_world, reward_enemy)
+		if int(reward_world.hero.get("gold", -1)) != expected_gold:
+			failures.append("Rift victory gold must match browser base 15 percent, act, NG+ and floor multipliers")
 		var expected_hp := int(round(float(definition.get("hp", 0)) * float(rift_mult.hpMult) * 2.0))
 		var expected_attack := int(round(float(definition.get("attack", 0)) * float(rift_mult.atkMult) * 1.6))
 		if int(enemy.get("hp", 0)) != expected_hp:
