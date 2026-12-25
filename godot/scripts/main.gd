@@ -713,9 +713,10 @@ func _claim_campaign_mission() -> void:
 		status_label.text = str(result.get("message", ""))
 		return
 	var reward: Dictionary = result.reward
-	if not CombatEngineScript.add_item(hero, str(reward.itemId), 1):
+	var item_result: Dictionary = CombatEngineScript.add_item_or_store(hero, str(reward.itemId), 1)
+	if not bool(item_result.get("ok", false)):
 		world = snapshot
-		status_label.text = "Награда не получена: освободите место в инвентаре."
+		status_label.text = "Награда не получена: предмет не удалось сохранить."
 		return
 	hero["gold"] = mini(2147483647, int(hero.get("gold", 0)) + int(reward.gold))
 	CombatEngineScript.grant_experience(hero, int(reward.exp))
@@ -723,7 +724,8 @@ func _claim_campaign_mission() -> void:
 	if not _save_world_or_restore(snapshot, "Получение сюжетной награды отменено"):
 		_refresh_inventory()
 		return
-	status_label.text = "%s · +%d золота, +%d опыта, материал: %s" % [str(result.message), int(reward.gold), int(reward.exp), str(reward.itemId)]
+	var item_note := " (предмет отложен из-за заполненной сумки)" if bool(item_result.get("stored", false)) else ""
+	status_label.text = "%s · +%d золота, +%d опыта, материал: %s%s" % [str(result.message), int(reward.gold), int(reward.exp), str(reward.itemId), item_note]
 	_refresh_inventory()
 
 
