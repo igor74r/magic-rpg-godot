@@ -38,13 +38,14 @@ func _run() -> void:
 		var reward_world := WorldState.create(20261109)
 		reward_world["hero"] = world.hero.duplicate(true)
 		reward_world["hero"]["gold"] = 0
+		var initial_gold := int(reward_world["hero"].get("gold", 0))
 		var reward_enemy := enemy.duplicate(true)
 		reward_enemy["hp"] = 0
 		reward_enemy["dead"] = true
 		reward_enemy["drops"] = []
 		Combat._award_victory(reward_world, reward_enemy)
-		if int(reward_world.hero.get("gold", -1)) != expected_gold:
-			failures.append("Rift victory gold mismatch: actual=%d expected=%d initial=%d enemyGold=%d riftMode=%s elite=%s ngPlus=%d riftGoldMult=%.4f actMult=%.4f" % [int(reward_world.hero.get("gold", -1)), expected_gold, 0, int(reward_enemy.get("gold", -1)), str(reward_enemy.get("riftMode", null)), str(reward_enemy.get("elite", null)), int(reward_world.hero.get("ngPlus", 0)), float(reward_enemy.get("riftGoldMult", -1.0)), Campaign.act_price_multiplier(reward_world.hero)])
+		if int(reward_world.hero.get("gold", -1)) != initial_gold + expected_gold:
+			failures.append("Rift victory gold mismatch: actual=%d expected=%d initial=%d enemyGold=%d riftMode=%s elite=%s ngPlus=%d riftGoldMult=%.4f actMult=%.4f" % [int(reward_world.hero.get("gold", -1)), expected_gold, initial_gold, int(reward_enemy.get("gold", -1)), str(reward_enemy.get("riftMode", null)), str(reward_enemy.get("elite", null)), int(reward_world.hero.get("ngPlus", 0)), float(reward_enemy.get("riftGoldMult", -1.0)), Campaign.act_price_multiplier(reward_world.hero)])
 		var expected_hp := int(round(float(definition.get("hp", 0)) * float(rift_mult.hpMult) * 2.0))
 		var expected_attack := int(round(float(definition.get("attack", 0)) * float(rift_mult.atkMult) * 1.6))
 		if int(enemy.get("hp", 0)) != expected_hp:
