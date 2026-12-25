@@ -404,7 +404,9 @@ static func _award_victory(world: Dictionary, enemy: Dictionary) -> String:
 			should_drop = drop_rng.next_float() < roll_chance
 		if should_drop:
 			var item_id := str(drops[drop_index])
-			var reward_result := add_item_or_store(hero, item_id, 1)
+			# Browser bosses may roll the boss-only mythic tier; Rift rewards
+			# also receive the cleared-location rarity weighting.
+			var reward_result := add_item_or_store(hero, item_id, 1, "", -1.0, bool(enemy.get("boss", false)), bool(enemy.get("riftMode", false)))
 			if bool(reward_result.get("ok", false)):
 				var item_definition := ItemCatalog.get_item(item_id)
 				if not item_definition.is_empty():
@@ -1218,6 +1220,7 @@ static func add_item_or_store(hero: Dictionary, item_id: String, quantity: int =
 	if WorldLootGenerator.is_equipment(item):
 		entry["seed"] = seed_to_use
 		entry["allowMythic"] = allow_mythic
+		entry["isRift"] = is_rift
 	pending.append(entry)
 	hero["pendingLoot"] = pending
 	return {"ok":true,"stored":true}
@@ -1242,10 +1245,11 @@ static func claim_pending_loot(hero: Dictionary, index: int) -> Dictionary:
 	if not ((raw_seed is int or raw_seed is float) and is_finite(float(raw_seed)) and float(raw_seed) >= -1.0 and float(raw_seed) <= 1.0):
 		return {"ok":false,"message":"Параметры генерации награды повреждены."}
 	var raw_allow_mythic: Variant = entry.get("allowMythic", false)
-	if not (raw_allow_mythic is bool):
+	var raw_is_rift: Variant = entry.get("isRift", false)
+	if not (raw_allow_mythic is bool) or not (raw_is_rift is bool):
 		return {"ok":false,"message":"Параметры генерации награды повреждены."}
 	var rarity := str(entry.get("rarity", ""))
-	if not add_item(hero, item_id, int(raw_quantity), rarity, float(raw_seed), raw_allow_mythic):
+	if not add_item(hero, item_id, int(raw_quantity), rarity, float(raw_seed), raw_allow_mythic, raw_is_rift):
 		return {"ok":false,"message":"Освободите место в инвентаре, чтобы забрать награду."}
 	pending.remove_at(index)
 	hero["pendingLoot"] = pending
