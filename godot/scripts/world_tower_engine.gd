@@ -44,9 +44,13 @@ static func _enemy(world:Dictionary,id:String,floor:int,index:int)->Dictionary:
 	var enemy:=base.duplicate(true)
 	enemy["enemyId"]=id
 	enemy["persistentId"]="tower-%02d-%02d-%s"%[floor,index,id]
-	enemy["hp"]=maxi(1,int(round(float(base.get("hp",1))*mult.hpMult)))
+	var hero:Dictionary=world.get("hero",{})
+	var ng_cycle:=maxi(0,int(hero.get("ngPlus",0)))
+	var ng_hp_mult:=1.0+0.5*float(ng_cycle)
+	var ng_other_mult:=1.0+0.3*float(ng_cycle)
+	enemy["hp"]=maxi(1,int(round(float(base.get("hp",1))*mult.hpMult*ng_hp_mult)))
 	enemy["maxHp"]=enemy.hp
-	enemy["attack"]=maxi(1,int(round(float(base.get("attack",1))*mult.atkMult)))
+	enemy["attack"]=maxi(1,int(round(float(base.get("attack",1))*mult.atkMult*ng_other_mult)))
 	var hero:Dictionary=world.get("hero",{})
 	var ng_cycle:=maxi(0,int(hero.get("ngPlus",0)))
 	var ng_reward_mult:=1.0+0.3*float(ng_cycle)
