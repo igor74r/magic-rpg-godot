@@ -51,6 +51,33 @@ export function resolveSweptMovement(x, y, dx, dy, canOccupy, maxStep = 4) {
 
 // Exponential camera easing expressed in normalized 60 FPS frames.
 // This preserves the existing 0.15-per-frame feel while making it FPS independent.
+// Keep ambient actors inside their authored home radius. The returned
+// displacement is clipped to the circle boundary, including recovery when a
+// legacy save or a large frame step starts an actor just outside the radius.
+export function getBoundedWanderDelta(x, y, homeX, homeY, dx, dy, radius) {
+  const values = [x, y, homeX, homeY, dx, dy, radius];
+  if (!values.every(Number.isFinite) || radius < 0) return { x: 0, y: 0 };
+  const offsetX = x - homeX, offsetY = y - homeY;
+  const currentDistance = Math.hypot(offsetX, offsetY);
+  const targetX = x + dx, targetY = y + dy;
+  const targetOffsetX = targetX - homeX, targetOffsetY = targetY - homeY;
+  const targetDistance = Math.hypot(targetOffsetX, targetOffsetY);
+  if (targetDistance <= radius) return { x: dx, y: dy };
+  if (currentDistance >= radius) {
+    if (currentDistance === 0) return { x: 0, y: 0 };
+    const distance = Math.hypot(dx, dy);
+    const step = Math.min(distance, currentDistance);
+    return {
+      x: -offsetX / currentDistance * step,
+      y: -offsetY / currentDistance * step
+    };
+  }
+  if (targetDistance === 0) return { x: dx, y: dy };
+  const boundaryX = homeX + targetOffsetX / targetDistance * radius;
+  const boundaryY = homeY + targetOffsetY / targetDistance * radius;
+  return { x: boundaryX - x, y: boundaryY - y };
+}
+
 export function getCameraPosition(current, target, deltaFrames = 1, smoothing = 0.15) {
   if (!Number.isFinite(current) || !Number.isFinite(target)) return current;
   const frames = Number.isFinite(deltaFrames) ? Math.max(0, Math.min(3, deltaFrames)) : 1;
