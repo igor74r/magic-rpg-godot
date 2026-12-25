@@ -47,8 +47,15 @@ static func _enemy(world:Dictionary,id:String,floor:int,index:int)->Dictionary:
 	enemy["hp"]=maxi(1,int(round(float(base.get("hp",1))*mult.hpMult)))
 	enemy["maxHp"]=enemy.hp
 	enemy["attack"]=maxi(1,int(round(float(base.get("attack",1))*mult.atkMult)))
-	enemy["exp"]=maxi(1,int(round(float(base.get("exp",0))*mult.expMult)))
-	enemy["gold"]=maxi(0,int(round(float(base.get("gold",0))*mult.goldMult)))
+	var hero:Dictionary=world.get("hero",{})
+	var ng_cycle:=maxi(0,int(hero.get("ngPlus",0)))
+	var ng_reward_mult:=1.0+0.3*float(ng_cycle)
+	var act_price_mult:=preload("res://godot/scripts/world_campaign_engine.gd").act_price_multiplier(hero)
+	# Browser victory rewards use base enemy rewards multiplied by NG+ and
+	# Tower floor curves; gold also applies the standard 15% and act economy.
+	enemy["exp"]=maxi(1,int(round(float(base.get("exp",0))*mult.expMult*ng_reward_mult)))
+	enemy["gold"]=maxi(0,int(round(float(base.get("gold",0))*0.15*act_price_mult*ng_reward_mult*mult.goldMult)))
+	enemy["ngPlus"]=ng_cycle
 	enemy["towerMode"]=true
 	enemy["towerFloor"]=floor
 	enemy["towerSeed"]=Random.derive_seed([world.get("seed",1),"tower",floor,index,id])
