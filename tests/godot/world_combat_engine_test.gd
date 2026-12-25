@@ -45,7 +45,7 @@ func _initialize() -> void:
 	var quest_capacity_hero := {"str":1,"inventory":[]}
 	for index in range(35):
 		quest_capacity_hero.inventory.append({"id":"root-fiber","qty":1})
-	if not Combat.add_item(quest_capacity_hero,"ancient-quest-scroll",1):
+	if not Combat.add_item(quest_capacity_hero,"shard-ice",1):
 		failures.append("quest items must remain exempt from inventory capacity restrictions")
 
 	if Combat.progression_exp_next(1) != 125 or Combat.progression_exp_next(11) != 259 or Combat.progression_exp_next(21) != 269 or Combat.progression_exp_next(31) != 369 or Combat.progression_exp_next(41) != 535 or Combat.progression_exp_next(51) != int(floor(535.0 * pow(51.0 / 50.0, 1.5))):
