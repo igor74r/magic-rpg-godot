@@ -88,10 +88,18 @@ static func _scale_bonus(base_bonus: Dictionary, rarity: String, state: Array) -
 		var value := int(floor(exact))
 		parts.append({"key":key,"value":value,"fraction":exact-value})
 		allocated += value
-	parts.sort_custom(func(a: Dictionary,b: Dictionary) -> bool: return float(a.fraction) > float(b.fraction))
+	# JavaScript Array.sort is stable: equal fractional remainders retain
+	# the original Object.keys order. Select explicitly so Godot's sort
+	# implementation cannot reorder ties.
 	var remainder := target - allocated
-	for index in range(mini(remainder,parts.size())):
-		parts[index].value = int(parts[index].value) + 1
+	for _allocation in range(mini(remainder, parts.size())):
+		var best_index := -1
+		for part_index in range(parts.size()):
+			if best_index < 0 or float(parts[part_index].fraction) > float(parts[best_index].fraction):
+				best_index = part_index
+		if best_index >= 0:
+			parts[best_index].value = int(parts[best_index].value) + 1
+			parts[best_index].fraction = -1.0
 	for part in parts:
 		bonus[str(part.key)] = int(part.value)
 	return bonus
