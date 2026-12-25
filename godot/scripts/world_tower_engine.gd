@@ -16,23 +16,27 @@ static func start_floor(hero:Dictionary)->int:
 static func floor_definition(floor:int)->Dictionary:
 	var f:=clampi(floor,1,MAX_FLOOR)
 	var region: String =REGIONS[(f-1)%REGIONS.size()]
-	var ids:Array=[]
-	for id in Regions.enemy_roster(region):
-		var def:=Enemies.get_enemy(str(id))
-		if not def.is_empty() and not bool(def.get("boss",false)) and not ids.has(str(id)):
-			ids.append(str(id))
-			if ids.size()==4: break
-	if ids.size()<4:
+	var regular_enemies:Array=[]
+	# Browser getTowerLocation filters bosses and takes the first four entries,
+	# retaining duplicate enemy IDs and their source order.
+	for enemy_id in Regions.enemy_roster(region):
+		var definition:=Enemies.get_enemy(str(enemy_id))
+		if not definition.is_empty() and not bool(definition.get("boss",false)):
+			regular_enemies.append(str(enemy_id))
+			if regular_enemies.size()==4: break
+	# The browser fallback flattens region rosters and excludes IDs already
+	# present in the initial source list, but does not deduplicate fallback IDs.
+	if regular_enemies.size()<4:
 		for region_id in REGIONS:
 			for enemy_id in Regions.enemy_roster(region_id):
-				var fallback_def:=Enemies.get_enemy(str(enemy_id))
-				if not fallback_def.is_empty() and not bool(fallback_def.get("boss",false)) and not ids.has(str(enemy_id)):
-					ids.append(str(enemy_id))
-					if ids.size()==4: break
-			if ids.size()==4: break
+				var fallback_definition:=Enemies.get_enemy(str(enemy_id))
+				if not fallback_definition.is_empty() and not bool(fallback_definition.get("boss",false)) and not regular_enemies.has(str(enemy_id)):
+					regular_enemies.append(str(enemy_id))
+					if regular_enemies.size()==4: break
+			if regular_enemies.size()==4: break
 	var guardian:=f%5==0
-	if guardian: ids.append(GUARDIANS[(int(f/5)-1)%GUARDIANS.size()])
-	return {"floor":f,"sourceId":region,"guardian":guardian,"enemyIds":ids}
+	if guardian: regular_enemies.append(GUARDIANS[(int(f/5)-1)%GUARDIANS.size()])
+	return {"floor":f,"sourceId":region,"guardian":guardian,"enemyIds":regular_enemies}
 static func _enemy(world:Dictionary,id:String,floor:int,index:int)->Dictionary:
 	var base:=Enemies.get_enemy(id)
 	if base.is_empty(): return {}
