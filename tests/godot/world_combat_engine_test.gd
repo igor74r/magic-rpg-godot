@@ -98,6 +98,13 @@ func _initialize() -> void:
 	var repeated_item := WorldLootGenerator.generate(preload("res://godot/scripts/world_item_catalog.gd").get_item("iron-sword"),0.25,false,{},false,"legendary")
 	if generated_item.is_empty() or generated_item.rarity != "legendary" or generated_item.affixes.size()!=4 or generated_item.bonus.attack < 1 or generated_item != repeated_item:
 		failures.append("equipment rarity, scaled stats and affixes must be deterministic for a fixed seed")
+	var bundled_seed := 0.314159
+	var bundled_state := WorldLootGenerator.create_state(bundled_seed)
+	var expected_bundle_first := WorldLootGenerator.generate_with_state(preload("res://godot/scripts/world_item_catalog.gd").get_item("iron-sword"),bundled_state,false,{},false,"rare",bundled_seed)
+	var expected_bundle_second := WorldLootGenerator.generate_with_state(preload("res://godot/scripts/world_item_catalog.gd").get_item("iron-sword"),bundled_state,false,{},false,"rare",bundled_seed)
+	var bundled_hero := {"str":1000,"inventory":[]}
+	if not Combat.add_item(bundled_hero,"iron-sword",2,"rare",bundled_seed) or bundled_hero.inventory.size()!=2 or bundled_hero.inventory[0].get("affixes",[])!=expected_bundle_first.affixes or bundled_hero.inventory[1].get("affixes",[])!=expected_bundle_second.affixes or bundled_hero.inventory[0].get("bonus",{})!=expected_bundle_first.bonus or bundled_hero.inventory[1].get("bonus",{})!=expected_bundle_second.bonus:
+		failures.append("multi-equipment grants must consume one continuous seeded random stream like the browser")
 	var mythic_blocked := WorldLootGenerator.generate(preload("res://godot/scripts/world_item_catalog.gd").get_item("iron-sword"),0.99999,false,{},false,"mythic")
 	var mythic_allowed := WorldLootGenerator.generate(preload("res://godot/scripts/world_item_catalog.gd").get_item("iron-sword"),0.99999,true,{},false,"mythic")
 	if not mythic_blocked.is_empty() or mythic_allowed.is_empty() or mythic_allowed.rarity != "mythic" or mythic_allowed.affixes.size()!=5:
