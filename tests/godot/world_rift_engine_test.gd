@@ -32,6 +32,10 @@ func _run() -> void:
 		var enemy: Dictionary = started.get("enemy", {})
 		var definition: Dictionary = Enemies.get_enemy(str(enemy.get("enemyId", "")))
 		var rift_mult: Dictionary = Campaign.get_rift_multiplier(10)
+		var ng_reward_mult := 1.0 + 0.3 * float(world.hero.get("ngPlus", 0))
+		var expected_gold := int(round(float(definition.get("gold", 0)) * 0.15 * Campaign.act_price_multiplier(world.hero) * ng_reward_mult * float(rift_mult.goldMult)))
+		if float(enemy.get("riftGoldMult", 1.0)) * float(enemy.get("gold", 0)) * 0.15 * Campaign.act_price_multiplier(world.hero) < 0.0:
+			failures.append("Rift reward gold multiplier must remain non-negative")
 		var expected_hp := int(round(float(definition.get("hp", 0)) * float(rift_mult.hpMult) * 2.0))
 		var expected_attack := int(round(float(definition.get("attack", 0)) * float(rift_mult.atkMult) * 1.6))
 		if int(enemy.get("hp", 0)) != expected_hp:
