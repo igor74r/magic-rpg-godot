@@ -1156,11 +1156,13 @@ static func _can_add_inventory_item(hero: Dictionary, item: Dictionary, item_id:
 	return next_slots <= 30 and is_finite(next_weight) and next_weight <= capacity + 0.000000001
 
 
-static func add_item(hero: Dictionary, item_id: String, quantity: int = 1, rarity: String = "", generation_seed: int = -1, allow_mythic: bool = false) -> bool:
+static func add_item(hero: Dictionary, item_id: String, quantity: int = 1, rarity: String = "", generation_seed: float = -1.0, allow_mythic: bool = false, is_rift: bool = false) -> bool:
 	var item := ItemCatalog.get_item(item_id)
 	if item.is_empty() or quantity < 1 or quantity > 9007199254740991:
 		return false
-	if generation_seed < -1 or generation_seed > 9007199254740991:
+	if generation_seed < -1.0 or generation_seed > 1.0 or not is_finite(generation_seed):
+		return false
+	if not rarity.is_empty() and (not WorldLootGenerator.RARITIES.has(rarity) or (rarity == "mythic" and not allow_mythic)):
 		return false
 	if not _can_add_inventory_item(hero, item, item_id, quantity, rarity):
 		return false
@@ -1175,31 +1177,46 @@ static func add_item(hero: Dictionary, item_id: String, quantity: int = 1, rarit
 		var stack: Dictionary = {"id":item_id,"qty":quantity}
 		inventory.append(stack)
 	else:
+		var seed_base := generation_seed if generation_seed >= 0.0 else randf()
 		for index in range(quantity):
-			var instance: Dictionary = {"id":item_id,"qty":1,"bonus":item.get("bonus",{}).duplicate(true),"runes":[],"sockets":int(item.get("sockets",0))}
-			if not rarity.is_empty():
-				instance["rarity"] = rarity
-			if generation_seed >= 0:
-				instance["seed"] = generation_seed
-				instance["allowMythic"] = allow_mythic
-			inventory.append(instance)
+			if WorldLootGenerator.is_equipment(item):
+				var item_seed := fposmod(seed_base + float(index) * 0.6180339887498949, 1.0)
+				var generated := WorldLootGenerator.generate(item,item_seed,allow_mythic,hero,is_rift,rarity)
+				if generated.is_empty():
+					return false
+				var instance: Dictionary = {
+					"id":item_id,"qty":1,"bonus":generated.bonus,
+					"affixes":generated.affixes,"rarity":generated.rarity,
+					"runes":[],"sockets":int(item.get("sockets",0)),
+					"seed":item_seed,"allowMythic":allow_mythic
+				}
+				inventory.append(instance)
+			else:
+				var instance: Dictionary = {"id":item_id,"qty":1,"bonus":item.get("bonus",{}).duplicate(true),"runes":[],"sockets":int(item.get("sockets",0))}
+				if not rarity.is_empty():
+					instance["rarity"] = rarity
+				inventory.append(instance)
 	hero["inventory"] = inventory
 	return true
 
-# Preserve rewards when the backpack is full. Generation metadata is carried
-# alongside the reward so claiming it cannot silently discard its original roll context.
-static func add_item_or_store(hero: Dictionary, item_id: String, quantity: int = 1, rarity: String = "", generation_seed: int = -1, allow_mythic: bool = false) -> Dictionary:
+# Preserve rewards when the backpack is full, including the exact roll seed.
+static func add_item_or_store(hero: Dictionary, item_id: String, quantity: int = 1, rarity: String = "", generation_seed: float = -1.0, allow_mythic: bool = false, is_rift: bool = false) -> Dictionary:
 	var item := ItemCatalog.get_item(item_id)
-	if item.is_empty() or quantity < 1 or quantity > 9007199254740991 or generation_seed < -1 or generation_seed > 9007199254740991:
+	if item.is_empty() or quantity < 1 or quantity > 9007199254740991 or generation_seed < -1.0 or generation_seed > 1.0 or not is_finite(generation_seed):
 		return {"ok":false,"stored":false}
-	if add_item(hero, item_id, quantity, rarity, generation_seed, allow_mythic):
+	if not rarity.is_empty() and (not WorldLootGenerator.RARITIES.has(rarity) or (rarity == "mythic" and not allow_mythic)):
+		return {"ok":false,"stored":false}
+	var seed_to_use := generation_seed
+	if WorldLootGenerator.is_equipment(item) and seed_to_use < 0.0:
+		seed_to_use = randf()
+	if add_item(hero, item_id, quantity, rarity, seed_to_use, allow_mythic, is_rift):
 		return {"ok":true,"stored":false}
 	var pending: Array = hero.get("pendingLoot", []) if hero.get("pendingLoot", []) is Array else []
 	var entry: Dictionary = {"id":item_id,"qty":quantity}
 	if not rarity.is_empty():
 		entry["rarity"] = rarity
-	if generation_seed >= 0:
-		entry["seed"] = generation_seed
+	if WorldLootGenerator.is_equipment(item):
+		entry["seed"] = seed_to_use
 		entry["allowMythic"] = allow_mythic
 	pending.append(entry)
 	hero["pendingLoot"] = pending
@@ -1221,14 +1238,14 @@ static func claim_pending_loot(hero: Dictionary, index: int) -> Dictionary:
 	var raw_quantity: Variant = entry.get("qty", 1)
 	if ItemCatalog.get_item(item_id).is_empty() or not _is_safe_pending_quantity(raw_quantity):
 		return {"ok":false,"message":"Данные отложенной награды повреждены."}
-	var raw_seed: Variant = entry.get("seed", -1)
-	if not (raw_seed is int) or int(raw_seed) < -1 or int(raw_seed) > 9007199254740991:
+	var raw_seed: Variant = entry.get("seed", -1.0)
+	if not ((raw_seed is int or raw_seed is float) and is_finite(float(raw_seed)) and float(raw_seed) >= -1.0 and float(raw_seed) <= 1.0):
 		return {"ok":false,"message":"Параметры генерации награды повреждены."}
 	var raw_allow_mythic: Variant = entry.get("allowMythic", false)
 	if not (raw_allow_mythic is bool):
 		return {"ok":false,"message":"Параметры генерации награды повреждены."}
 	var rarity := str(entry.get("rarity", ""))
-	if not add_item(hero, item_id, int(raw_quantity), rarity, int(raw_seed), raw_allow_mythic):
+	if not add_item(hero, item_id, int(raw_quantity), rarity, float(raw_seed), raw_allow_mythic):
 		return {"ok":false,"message":"Освободите место в инвентаре, чтобы забрать награду."}
 	pending.remove_at(index)
 	hero["pendingLoot"] = pending
