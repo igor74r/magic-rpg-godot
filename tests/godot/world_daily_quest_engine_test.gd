@@ -136,6 +136,14 @@ func _run() -> void:
 		failures.append("daily chest must credit gold and lifetime counters exactly once")
 	if not ["health-potion", "mana-potion", "strong-health-potion", "strong-mana-potion"].has(str(opened.get("itemId", ""))) or chest_world.hero.inventory.size() != 1:
 		failures.append("daily chest must award exactly one valid potion")
+	var full_chest_world := WorldState.create(8087)
+	var full_inventory: Array = []
+	for index in range(30):
+		full_inventory.append({"id":"ring-wolf-eye","qty":1})
+	full_chest_world["hero"] = {"level":1,"gold":0,"str":1000,"stats":{"dailyChestAt":0,"dailyChestsOpened":0,"goldEarned":0},"inventory":full_inventory,"pendingLoot":[]}
+	var full_chest := Daily.open_daily_chest(full_chest_world,200000000)
+	if not bool(full_chest.get("ok",false)) or not bool(full_chest.get("itemStored",false)) or int(full_chest_world.hero.gold)!=8 or full_chest_world.hero.pendingLoot.size()!=1 or not ["health-potion","mana-potion","strong-health-potion","strong-mana-potion"].has(str(full_chest_world.hero.pendingLoot[0].get("id",""))):
+		failures.append("daily chest must credit its reward and preserve the potion in pending loot when all inventory slots are occupied")
 	var blocked := Daily.open_daily_chest(chest_world, 200000001)
 	if bool(blocked.get("ok", false)) or int(blocked.get("remainingMs", 0)) != 86399999:
 		failures.append("daily chest must enforce a rolling 24-hour cooldown")
