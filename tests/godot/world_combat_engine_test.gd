@@ -94,12 +94,12 @@ func _initialize() -> void:
 		failures.append("pending rewards must reject malformed generation seeds without losing the reward")
 
 	# Equipment generation must be reproducible and obey rarity/affix tiers.
-	var generated_item := WorldLootGenerator.generate(ItemCatalog.get_item("iron-sword"),0.25,false,{},false,"legendary")
-	var repeated_item := WorldLootGenerator.generate(ItemCatalog.get_item("iron-sword"),0.25,false,{},false,"legendary")
+	var generated_item := WorldLootGenerator.generate(preload("res://godot/scripts/world_item_catalog.gd").get_item("iron-sword"),0.25,false,{},false,"legendary")
+	var repeated_item := WorldLootGenerator.generate(preload("res://godot/scripts/world_item_catalog.gd").get_item("iron-sword"),0.25,false,{},false,"legendary")
 	if generated_item.is_empty() or generated_item.rarity != "legendary" or generated_item.affixes.size()!=4 or generated_item.bonus.attack < 1 or generated_item != repeated_item:
 		failures.append("equipment rarity, scaled stats and affixes must be deterministic for a fixed seed")
-	var mythic_blocked := WorldLootGenerator.generate(ItemCatalog.get_item("iron-sword"),0.99999,false,{},false,"mythic")
-	var mythic_allowed := WorldLootGenerator.generate(ItemCatalog.get_item("iron-sword"),0.99999,true,{},false,"mythic")
+	var mythic_blocked := WorldLootGenerator.generate(preload("res://godot/scripts/world_item_catalog.gd").get_item("iron-sword"),0.99999,false,{},false,"mythic")
+	var mythic_allowed := WorldLootGenerator.generate(preload("res://godot/scripts/world_item_catalog.gd").get_item("iron-sword"),0.99999,true,{},false,"mythic")
 	if not mythic_blocked.is_empty() or mythic_allowed.is_empty() or mythic_allowed.rarity != "mythic" or mythic_allowed.affixes.size()!=5:
 		failures.append("mythic equipment must require explicit boss-authorized permission and receive five affixes")
 	var generated_hero := {"str":100,"inventory":[],"pendingLoot":[]}
