@@ -31,6 +31,14 @@ assert.ok(map.every(row => row.length === 38));
 const start = { x: 19, y: 15 };
 assert.equal(isBlocked(map, start.x, start.y, 'village'), false, 'player must arrive beside the central portal');
 
+// The northern straight section is authored with width=2. Check both lanes
+// across multiple consecutive cells so a zero-radius stamping regression
+// cannot silently turn a two-tile street back into a one-tile path.
+for (const y of [4, 5, 6, 7]) {
+  assert.equal(map[y][18], 1, `two-tile northern street must include its west lane at 18,${y}`);
+  assert.equal(map[y][19], 1, `two-tile northern street must include its east lane at 19,${y}`);
+}
+
 const buildings = village.statics.filter(item => item.decorative && item.buildingStyle);
 const doorTargets = buildings.map(item => ({ id: `${item.id}-door-approach`, x: item.x, y: item.y + 1 }));
 const targets = [
