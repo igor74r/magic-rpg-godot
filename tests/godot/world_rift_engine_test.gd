@@ -6,6 +6,7 @@ const Enemies = preload("res://godot/scripts/world_enemy_catalog.gd")
 const Daily = preload("res://godot/scripts/world_daily_quest_engine.gd")
 const Campaign = preload("res://godot/scripts/world_campaign_engine.gd")
 const Combat = preload("res://godot/scripts/world_combat_engine.gd")
+const Achievements = preload("res://godot/scripts/world_achievement_engine.gd")
 
 
 func _initialize() -> void:
@@ -38,6 +39,10 @@ func _run() -> void:
 		var reward_world := WorldState.create(20261109)
 		reward_world["hero"] = world.hero.duplicate(true)
 		reward_world["hero"]["gold"] = 0
+		var existing_achievements: Array[String] = []
+		for achievement in Achievements.DEFINITIONS:
+			existing_achievements.append(str(achievement.get("id", "")))
+		reward_world["hero"]["achievements"] = existing_achievements
 		var initial_gold := int(reward_world["hero"].get("gold", 0))
 		var reward_enemy := enemy.duplicate(true)
 		reward_enemy["hp"] = 0
