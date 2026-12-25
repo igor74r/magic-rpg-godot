@@ -75,11 +75,12 @@ func _initialize() -> void:
 	for index in range(30):
 		rift_pending_hero.inventory.append({"id":"ring-wolf-eye","qty":1})
 	var rift_stored := Combat.add_item_or_store(rift_pending_hero,"iron-sword",1,"",-1.0,true,true)
-	if not bool(rift_stored.get("stored",false)) or not bool(rift_pending_hero.pendingLoot[0].get("allowMythic",false)) or not bool(rift_pending_hero.pendingLoot[0].get("isRift",false)) or not is_equal_approx(float(rift_pending_hero.pendingLoot[0].get("seed",-1)),float(rift_pending_hero.pendingLoot[0].get("seed",-2))):
-		failures.append("deferred boss Rift equipment must retain its mythic authorization, Rift weighting context and exact seed")
+	var rift_seed := float(rift_pending_hero.pendingLoot[0].get("seed",-1)) if rift_pending_hero.pendingLoot.size()==1 else -1.0
+	if not bool(rift_stored.get("stored",false)) or not bool(rift_pending_hero.pendingLoot[0].get("allowMythic",false)) or not bool(rift_pending_hero.pendingLoot[0].get("isRift",false)) or not is_finite(rift_seed) or rift_seed < 0.0 or rift_seed > 1.0:
+		failures.append("deferred boss Rift equipment must retain its mythic authorization, Rift weighting context and valid seed")
 	rift_pending_hero.inventory.clear()
 	var rift_claim := Combat.claim_pending_loot(rift_pending_hero,0)
-	if not bool(rift_claim.get("ok",false)) or rift_pending_hero.inventory.size()!=1 or not bool(rift_pending_hero.inventory[0].get("allowMythic",false)):
+	if not bool(rift_claim.get("ok",false)) or rift_pending_hero.inventory.size()!=1 or not bool(rift_pending_hero.inventory[0].get("allowMythic",false)) or not is_equal_approx(float(rift_pending_hero.inventory[0].get("seed",-1)),rift_seed):
 		failures.append("claiming deferred boss Rift equipment must use its preserved generation permissions")
 	for invalid_quantity in ["2",true,1.5,-1,9007199254740992]:
 		var invalid_pending := {"str":1000,"inventory":[],"pendingLoot":[{"id":"iron-sword","qty":invalid_quantity}]}
