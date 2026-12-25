@@ -284,6 +284,13 @@ func _save_world_or_restore(snapshot: Dictionary, failure_prefix: String) -> boo
 	return false
 
 
+func _save_combat_or_restore(world_snapshot: Dictionary, combat_snapshot: Dictionary, failure_prefix: String) -> bool:
+	if _save_world_or_restore(world_snapshot, failure_prefix):
+		return true
+	combat_state = combat_snapshot
+	return false
+
+
 func _insert_before_spacer(node: Control) -> void:
 	content.add_child(node)
 	var spacer := content.get_node("Spacer")
@@ -1504,16 +1511,26 @@ func _claim_pending_loot(index: int) -> void:
 	_refresh_inventory()
 
 func _use_inventory_item(item_id: String) -> void:
-	var result := CombatEngineScript.use_item(world,item_id)
-	status_label.text = str(result.get("message",""))
-	WorldStateRepositoryScript.save_world(world)
+	var snapshot := world.duplicate(true)
+	var result := CombatEngineScript.use_item(world, item_id)
+	status_label.text = str(result.get("message", ""))
+	if bool(result.get("ok", false)) and not _save_world_or_restore(snapshot, "Использование предмета отменено"):
+		_refresh_inventory()
+		return
+	if not bool(result.get("ok", false)):
+		world = snapshot
 	_refresh_inventory()
 
 
 func _equip_inventory_item(index: int) -> void:
-	var result := CombatEngineScript.equip_item(world,index)
-	status_label.text = str(result.get("message",""))
-	WorldStateRepositoryScript.save_world(world)
+	var snapshot := world.duplicate(true)
+	var result := CombatEngineScript.equip_item(world, index)
+	status_label.text = str(result.get("message", ""))
+	if bool(result.get("ok", false)) and not _save_world_or_restore(snapshot, "Экипировка отменена"):
+		_refresh_inventory()
+		return
+	if not bool(result.get("ok", false)):
+		world = snapshot
 	_refresh_inventory()
 
 
@@ -1587,6 +1604,8 @@ func _handle_combat_victory(defeated_enemy: Dictionary) -> void:
 
 
 func _combat_block() -> void:
+	var world_snapshot := world.duplicate(true)
+	var combat_snapshot := combat_state.duplicate(true)
 	var result := CombatEngineScript.block(world, combat_state)
 	status_label.text = str(result.get("message", ""))
 	if not bool(combat_state.get("over", false)):
@@ -1594,9 +1613,10 @@ func _combat_block() -> void:
 		TowerEngineScript.sync_encounter(world, combat_state.get("enemy", {}))
 	elif str(result.get("result", "")) == "victory":
 		_handle_combat_victory(combat_state.get("enemy", {}))
-	var error := WorldStateRepositoryScript.save_world(world)
-	if error != OK:
-		status_label.text += "\nОшибка сохранения: %s" % error_string(error)
+	if not _save_combat_or_restore(world_snapshot, combat_snapshot, "Ход боя отменён"):
+		_refresh_combat_ui()
+		_refresh_inventory()
+		return
 	_refresh_combat_ui()
 	_refresh_inventory()
 	if combat_state.get("over", false):
@@ -1604,6 +1624,8 @@ func _combat_block() -> void:
 
 
 func _combat_attack() -> void:
+	var world_snapshot := world.duplicate(true)
+	var combat_snapshot := combat_state.duplicate(true)
 	var result := CombatEngineScript.player_attack(world, combat_state)
 	status_label.text = str(result.get("message", ""))
 	if not bool(combat_state.get("over", false)):
@@ -1611,9 +1633,10 @@ func _combat_attack() -> void:
 		TowerEngineScript.sync_encounter(world, combat_state.get("enemy", {}))
 	if str(result.get("result", "")) == "victory":
 		_handle_combat_victory(combat_state.get("enemy", {}))
-	var error := WorldStateRepositoryScript.save_world(world)
-	if error != OK:
-		status_label.text += "\nОшибка сохранения: %s" % error_string(error)
+	if not _save_combat_or_restore(world_snapshot, combat_snapshot, "Ход боя отменён"):
+		_refresh_combat_ui()
+		_refresh_inventory()
+		return
 	_refresh_combat_ui()
 	_refresh_inventory()
 	if combat_state.get("over", false):
@@ -1621,6 +1644,8 @@ func _combat_attack() -> void:
 
 
 func _use_combat_ability(ability_id: String) -> void:
+	var world_snapshot := world.duplicate(true)
+	var combat_snapshot := combat_state.duplicate(true)
 	var result := CombatEngineScript.use_ability(world, combat_state, ability_id)
 	status_label.text = str(result.get("message", ""))
 	if not bool(combat_state.get("over", false)):
@@ -1628,12 +1653,17 @@ func _use_combat_ability(ability_id: String) -> void:
 		TowerEngineScript.sync_encounter(world, combat_state.get("enemy", {}))
 	elif str(result.get("result", "")) == "victory":
 		_handle_combat_victory(combat_state.get("enemy", {}))
-	WorldStateRepositoryScript.save_world(world)
+	if not _save_combat_or_restore(world_snapshot, combat_snapshot, "Способность отменена"):
+		_refresh_combat_ui()
+		_refresh_inventory()
+		return
 	_refresh_combat_ui()
 	_refresh_inventory()
 
 
 func _cast_combat_spell(spell_id: String) -> void:
+	var world_snapshot := world.duplicate(true)
+	var combat_snapshot := combat_state.duplicate(true)
 	var result := CombatEngineScript.cast_spell(world, combat_state, spell_id)
 	status_label.text = str(result.get("message", ""))
 	if not bool(combat_state.get("over", false)):
@@ -1641,7 +1671,10 @@ func _cast_combat_spell(spell_id: String) -> void:
 		TowerEngineScript.sync_encounter(world, combat_state.get("enemy", {}))
 	elif str(result.get("result", "")) == "victory":
 		_handle_combat_victory(combat_state.get("enemy", {}))
-	WorldStateRepositoryScript.save_world(world)
+	if not _save_combat_or_restore(world_snapshot, combat_snapshot, "Заклинание отменено"):
+		_refresh_combat_ui()
+		_refresh_inventory()
+		return
 	_refresh_combat_ui()
 	_refresh_inventory()
 
@@ -1668,6 +1701,7 @@ func _travel_to(region_id: String) -> void:
 			var required_mission := CampaignScript.get_mission(str(story_access.get("requiredMissionId","")))
 			status_label.text = "Сначала завершите сюжетное задание: %s." % str(required_mission.get("title","предыдущее задание"))
 		return
+	var snapshot := world.duplicate(true)
 	var previous := str(world.get("currentRegionId", "village"))
 	var was_discovered: bool = world.get("discoveredRegions", []).has(region_id)
 	if not WorldStateScript.enter_region(world, region_id, previous):
@@ -1675,9 +1709,9 @@ func _travel_to(region_id: String) -> void:
 		return
 	if not was_discovered:
 		WorldEventEngineScript.record_discovery(world, region_id)
-	var error := WorldStateRepositoryScript.save_world(world)
-	if error != OK:
-		status_label.text = "Ошибка сохранения: %s" % error_string(error)
+	if not _save_world_or_restore(snapshot, "Переход отменён"):
+		_refresh_exploration()
+		return
 	_refresh_exploration()
 
 
