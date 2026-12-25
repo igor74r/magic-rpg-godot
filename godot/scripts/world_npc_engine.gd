@@ -194,9 +194,12 @@ static func campaign_action(world: Dictionary,claim_reward: bool=false) -> Dicti
 	var reward: Dictionary=result.reward
 	hero["gold"]=mini(2147483647,int(hero.get("gold",0))+int(reward.gold))
 	Combat.grant_experience(hero,int(reward.exp))
-	Combat.add_item(hero,str(reward.itemId),1)
+	var item_result := Combat.add_item_or_store(hero,str(reward.itemId),1)
 	world["hero"]=hero
-	return {"ok":true,"message":"%s · +%d золота, +%d опыта, материал %s" % [str(result.message),int(reward.gold),int(reward.exp),str(reward.itemId)]}
+	var item_note := " (награда отложена в инвентарь наград)" if bool(item_result.get("stored",false)) else ""
+	if not bool(item_result.get("ok",false)):
+		return {"ok":false,"message":"Награду за предмет выдать не удалось."}
+	return {"ok":true,"message":"%s · +%d золота, +%d опыта, материал %s%s" % [str(result.message),int(reward.gold),int(reward.exp),str(reward.itemId),item_note]}
 
 
 
