@@ -1318,13 +1318,25 @@ func _refresh_factions() -> void:
 func _process(delta: float) -> void:
 	if world.is_empty() or (not combat_state.is_empty() and not bool(combat_state.get("over", false))):
 		return
-	var snapshot := world.duplicate(true)
+	var had_events := world.has("events")
+	var had_faction_campaigns := world.has("factionCampaigns")
+	var event_snapshot: Dictionary = world.get("events", {}).duplicate(true) if world.get("events", {}) is Dictionary else {}
+	var clock_snapshot: Variant = world.get("clockMinutes", 0.0)
+	var campaign_snapshot: Dictionary = world.get("factionCampaigns", {}).duplicate(true) if world.get("factionCampaigns", {}) is Dictionary else {}
 	var event_result: Dictionary = WorldEventEngineScript.advance_time(world, delta, str(world.get("currentRegionId", "village")))
 	_event_save_elapsed += delta
 	if bool(event_result.get("changed", false)):
 		var save_error := WorldStateRepositoryScript.save_world(world)
 		if save_error != OK:
-			world = snapshot
+			if had_events:
+				world["events"] = event_snapshot
+			else:
+				world.erase("events")
+			world["clockMinutes"] = clock_snapshot
+			if had_faction_campaigns:
+				world["factionCampaigns"] = campaign_snapshot
+			else:
+				world.erase("factionCampaigns")
 			status_label.text = "Не удалось сохранить событие мира: %s" % error_string(save_error)
 		_refresh_world_events()
 	elif _event_save_elapsed >= 10.0:
