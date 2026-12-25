@@ -65,6 +65,22 @@ func _initialize() -> void:
 	if not bool(successful_claim.get("ok",false)) or not overflow_hero.pendingLoot.is_empty() or overflow_hero.inventory.size()!=1 or int(overflow_hero.inventory[0].get("qty",0))!=2:
 		failures.append("pending rewards must transfer into inventory exactly once when capacity becomes available")
 
+	# Pending reward quantities follow JavaScript safe-integer rules, including integral floats.
+	var float_pending := {"str":1000,"inventory":[],"pendingLoot":[{"id":"iron-sword","qty":2.0,"rarity":"rare","seed":12345,"allowMythic":false}]}
+	var float_claim := Combat.claim_pending_loot(float_pending,0)
+	if not bool(float_claim.get("ok",false)) or not float_pending.pendingLoot.is_empty() or float_pending.inventory.size()!=1 or int(float_pending.inventory[0].get("seed",-1))!=12345 or str(float_pending.inventory[0].get("rarity",""))!="rare" or bool(float_pending.inventory[0].get("allowMythic",true)):
+		failures.append("claiming pending equipment must accept safe integral float quantities and preserve rarity and generation metadata")
+	for invalid_quantity in ["2",true,1.5,-1,9007199254740992]:
+		var invalid_pending := {"str":1000,"inventory":[],"pendingLoot":[{"id":"iron-sword","qty":invalid_quantity}]}
+		var invalid_claim := Combat.claim_pending_loot(invalid_pending,0)
+		if bool(invalid_claim.get("ok",true)) or invalid_pending.pendingLoot.size()!=1 or not invalid_pending.inventory.is_empty():
+			failures.append("pending rewards must reject malformed or unsafe quantities without mutation")
+			break
+	var malformed_seed := {"str":1000,"inventory":[],"pendingLoot":[{"id":"iron-sword","qty":1,"seed":1.5}]}
+	var malformed_seed_claim := Combat.claim_pending_loot(malformed_seed,0)
+	if bool(malformed_seed_claim.get("ok",true)) or malformed_seed.pendingLoot.size()!=1:
+		failures.append("pending rewards must reject malformed generation seeds without losing the reward")
+
 	if Combat.progression_exp_next(1) != 125 or Combat.progression_exp_next(11) != 259 or Combat.progression_exp_next(21) != 269 or Combat.progression_exp_next(31) != 369 or Combat.progression_exp_next(41) != 535 or Combat.progression_exp_next(51) != int(floor(535.0 * pow(51.0 / 50.0, 1.5))):
 		failures.append("native XP thresholds must match browser progression bands")
 	var progression_hero := {"class":"warrior","level":1,"exp":0,"expNext":125,"maxHp":170,"maxMp":100,"hp":170,"mp":100,"attack":22,"defense":16,"str":18,"int":4,"wis":7,"con":16,"dex":6,"statPoints":0,"passivePoints":0,"luck":5.0}
