@@ -5,6 +5,9 @@ func _initialize()->void:
 	var failures:Array[String]=[]
 	if Tower.multipliers(1).hpMult!=1.0 or Tower.multipliers(40).hpMult<4.0: failures.append("tower multiplier curve")
 	if not bool(Tower.floor_definition(5).guardian) or bool(Tower.floor_definition(4).guardian): failures.append("guardian every fifth floor")
+	var browser_floor_one:Array=Tower.floor_definition(1).get("enemyIds",[])
+	if browser_floor_one != ["goblin","goblin","skeleton","thorn-stalker"]:
+		failures.append("Tower floor one must preserve browser source roster ordering and duplicate goblins")
 	var EnemyCatalog = preload("res://godot/scripts/world_enemy_catalog.gd")
 	var RegionCatalog = preload("res://godot/scripts/world_region_catalog.gd")
 	var tower_seed_world := WorldState.create(9900)
