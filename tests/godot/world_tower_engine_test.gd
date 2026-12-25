@@ -37,6 +37,10 @@ func _initialize()->void:
 	var reward_base:Dictionary=EnemyCatalog.get_enemy("goblin")
 	var reward_mult:Dictionary=Tower.multipliers(5)
 	var expected_tower_exp:=int(round(float(reward_base.get("exp",0))*float(reward_mult.expMult)*1.6))
+	var expected_tower_hp:=int(round(float(reward_base.get("hp",1))*float(reward_mult.hpMult)*2.0))
+	var expected_tower_attack:=int(round(float(reward_base.get("attack",1))*float(reward_mult.atkMult)*1.6))
+	if int(reward_enemy.get("hp",0))!=expected_tower_hp or int(reward_enemy.get("attack",0))!=expected_tower_attack:
+		failures.append("Tower enemy HP and attack must include New Game Plus and floor scaling")
 	var expected_tower_gold:=int(round(float(reward_base.get("gold",0))*0.15*1.0*1.6*float(reward_mult.goldMult)))
 	if int(reward_enemy.get("exp",0))!=expected_tower_exp:
 		failures.append("Tower experience must include both floor and New Game Plus multipliers")
