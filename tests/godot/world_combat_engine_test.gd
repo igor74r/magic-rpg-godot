@@ -66,10 +66,21 @@ func _initialize() -> void:
 		failures.append("pending rewards must transfer into inventory exactly once when capacity becomes available")
 
 	# Pending reward quantities follow JavaScript safe-integer rules, including integral floats.
-	var float_pending := {"str":1000,"inventory":[],"pendingLoot":[{"id":"iron-sword","qty":2.0,"rarity":"rare","seed":0.12345,"allowMythic":false}]}
+	var float_pending := {"str":1000,"inventory":[],"pendingLoot":[{"id":"iron-sword","qty":2.0,"rarity":"rare","seed":0.12345,"allowMythic":true,"isRift":true}]}
 	var float_claim := Combat.claim_pending_loot(float_pending,0)
-	if not bool(float_claim.get("ok",false)) or not float_pending.pendingLoot.is_empty() or float_pending.inventory.size()!=2 or not is_equal_approx(float(float_pending.inventory[0].get("seed",-1)),0.12345) or str(float_pending.inventory[0].get("rarity",""))!="rare" or str(float_pending.inventory[1].get("rarity",""))!="rare" or bool(float_pending.inventory[0].get("allowMythic",true)):
+	if not bool(float_claim.get("ok",false)) or not float_pending.pendingLoot.is_empty() or float_pending.inventory.size()!=2 or not is_equal_approx(float(float_pending.inventory[0].get("seed",-1)),0.12345) or str(float_pending.inventory[0].get("rarity",""))!="rare" or str(float_pending.inventory[1].get("rarity",""))!="rare" or not bool(float_pending.inventory[0].get("allowMythic",false)):
 		failures.append("claiming pending equipment must accept safe integral float quantities and preserve rarity and generation metadata")
+
+	var rift_pending_hero := {"str":1000,"inventory":[],"pendingLoot":[]}
+	for index in range(30):
+		rift_pending_hero.inventory.append({"id":"ring-wolf-eye","qty":1})
+	var rift_stored := Combat.add_item_or_store(rift_pending_hero,"iron-sword",1,"",-1.0,true,true)
+	if not bool(rift_stored.get("stored",false)) or not bool(rift_pending_hero.pendingLoot[0].get("allowMythic",false)) or not bool(rift_pending_hero.pendingLoot[0].get("isRift",false)) or not is_equal_approx(float(rift_pending_hero.pendingLoot[0].get("seed",-1)),float(rift_pending_hero.pendingLoot[0].get("seed",-2))):
+		failures.append("deferred boss Rift equipment must retain its mythic authorization, Rift weighting context and exact seed")
+	rift_pending_hero.inventory.clear()
+	var rift_claim := Combat.claim_pending_loot(rift_pending_hero,0)
+	if not bool(rift_claim.get("ok",false)) or rift_pending_hero.inventory.size()!=1 or not bool(rift_pending_hero.inventory[0].get("allowMythic",false)):
+		failures.append("claiming deferred boss Rift equipment must use its preserved generation permissions")
 	for invalid_quantity in ["2",true,1.5,-1,9007199254740992]:
 		var invalid_pending := {"str":1000,"inventory":[],"pendingLoot":[{"id":"iron-sword","qty":invalid_quantity}]}
 		var invalid_claim := Combat.claim_pending_loot(invalid_pending,0)
