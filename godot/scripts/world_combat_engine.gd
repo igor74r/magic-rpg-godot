@@ -1180,6 +1180,39 @@ static func add_item(hero: Dictionary, item_id: String, quantity: int = 1, rarit
 	hero["inventory"] = inventory
 	return true
 
+# Preserve rewards when the backpack is full. Pending entries remain in the
+# save until the player has enough capacity to claim them.
+static func add_item_or_store(hero: Dictionary, item_id: String, quantity: int = 1, rarity: String = "") -> Dictionary:
+	var item := ItemCatalog.get_item(item_id)
+	if item.is_empty() or quantity < 1 or quantity > 9007199254740991:
+		return {"ok":false,"stored":false}
+	if add_item(hero, item_id, quantity, rarity):
+		return {"ok":true,"stored":false}
+	var pending: Array = hero.get("pendingLoot", []) if hero.get("pendingLoot", []) is Array else []
+	var entry: Dictionary = {"id":item_id,"qty":quantity}
+	if not rarity.is_empty():
+		entry["rarity"] = rarity
+	pending.append(entry)
+	hero["pendingLoot"] = pending
+	return {"ok":true,"stored":true}
+
+static func claim_pending_loot(hero: Dictionary, index: int) -> Dictionary:
+	var pending: Array = hero.get("pendingLoot", []) if hero.get("pendingLoot", []) is Array else []
+	if index < 0 or index >= pending.size() or not pending[index] is Dictionary:
+		return {"ok":false,"message":"Отложенная награда не найдена."}
+	var entry: Dictionary = pending[index]
+	var item_id := str(entry.get("id", ""))
+	var raw_quantity: Variant = entry.get("qty", 1)
+	if ItemCatalog.get_item(item_id).is_empty() or not (raw_quantity is int) or int(raw_quantity) < 1 or int(raw_quantity) > 9007199254740991:
+		return {"ok":false,"message":"Данные отложенной награды повреждены."}
+	var rarity := str(entry.get("rarity", ""))
+	if not add_item(hero, item_id, int(raw_quantity), rarity):
+		return {"ok":false,"message":"Освободите место в инвентаре, чтобы забрать награду."}
+	pending.remove_at(index)
+	hero["pendingLoot"] = pending
+	return {"ok":true,"message":"Отложенная награда получена."}
+
+
 static func remove_item(hero: Dictionary, item_id: String, quantity: int = 1) -> bool:
 	var inventory: Array = hero.get("inventory", [])
 	var total := 0
