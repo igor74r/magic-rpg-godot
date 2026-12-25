@@ -35,6 +35,10 @@ func _initialize() -> void:
 			"note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART",
 			"func _handle_combat_victory(defeated_enemy: Dictionary) -> void:",
 			"RiftEngineScript.complete_area(world, defeated_enemy)",
+			"func _start_tower() -> void:",
+			"if not _save_world_or_restore(snapshot, \"Вход в Башню отменён\"):",
+			"func _start_rift_area(location_id: String) -> void:",
+			"if not _save_world_or_restore(snapshot, \"Вход в Разлом отменён\")",
 			"_complete_tower_victory(defeated_enemy)",
 			"_handle_combat_victory(combat_state.get(\"enemy\", {}))"
 		]:
