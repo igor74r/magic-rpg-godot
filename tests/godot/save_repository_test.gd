@@ -347,7 +347,12 @@ func _run() -> void:
 			"hp": 80, "maxHp": 100, "mp": 40, "maxMp": 60,
 			"str": 5, "int": 20, "wis": 12, "con": 8, "dex": 10, "luck": 10.5,
 			"exp": 120, "statPoints": 2, "passivePoints": 3,
-			"inventory": [{"id": "health-potion", "qty": 2}], "spells": ["fireball"],
+			"inventory": [
+				{"id":"health-potion","qty":2},
+				{"id":"iron-sword","qty":1,"rarity":"rare","bonus":{"attack":23,"armorPen":3},
+					"affixes":[{"id":"keen","name":"Острокованный","bonus":{"attack":2,"armorPen":1}},{"id":"piercing","name":"Пробивающий","bonus":{"armorPen":2}}],
+					"runes":[],"sockets":1,"forgeLevel":2,"upgradePercent":0.1,"seed":0.25,"allowMythic":false}
+			], "spells": ["fireball"],
 			"equipped": {}, "stats": {"kills": {}}, "campaignKills": {},
 			"campaignClaimed": {}, "activeCampaignByBranch": {}, "activeCampaignMission": null
 		},
@@ -448,9 +453,12 @@ func _run() -> void:
 		var player_extension_matches: bool = str(exported_player_extension.get("skillNote", "")) == "preserve-player-extension" and player_extension_flags.size() == 3 and int(player_extension_flags[0]) == 1 and int(player_extension_flags[1]) == 2 and int(player_extension_flags[2]) == 3
 		var world_extension_matches: bool = str(exported_world_extension.get("mapNote", "")) == "preserve-world-extension" and world_seen == ["forest", "ruins"]
 		var faction_extension_matches: bool = str(exported_faction_extension.get("historyMarker", "")) == "preserve-faction-extension"
-		var inventory_matches: bool = exported_inventory.size() == 1 and exported_inventory[0] is Dictionary and str(exported_inventory[0].get("id", "")) == "health-potion" and int(exported_inventory[0].get("qty", 0)) == 2
-		if not root_extension_matches or not player_extension_matches or not world_extension_matches or not faction_extension_matches or exported_browser.get("player", {}).get("name", "") != browser_payload.player.name or not inventory_matches:
-			failures.append("browser import/export must preserve supplied known fields and nested unknown extension data while applying runtime defaults")
+		var inventory_matches: bool = exported_inventory.size() == 2 and exported_inventory[0] is Dictionary and str(exported_inventory[0].get("id", "")) == "health-potion" and int(exported_inventory[0].get("qty", 0)) == 2
+		var affixed_equipment: Dictionary = exported_inventory[1] if exported_inventory.size() > 1 and exported_inventory[1] is Dictionary else {}
+		var saved_affixes: Array = affixed_equipment.get("affixes", []) if affixed_equipment.get("affixes", []) is Array else []
+		var equipment_matches: bool = str(affixed_equipment.get("id", "")) == "iron-sword" and str(affixed_equipment.get("rarity", "")) == "rare" and int(affixed_equipment.get("bonus", {}).get("attack", 0)) == 23 and saved_affixes.size() == 2 and str(saved_affixes[0].get("id", "")) == "keen" and int(affixed_equipment.get("forgeLevel", 0)) == 2 and is_equal_approx(float(affixed_equipment.get("upgradePercent", 0.0)),0.1) and is_equal_approx(float(affixed_equipment.get("seed", -1.0)),0.25)
+		if not root_extension_matches or not player_extension_matches or not world_extension_matches or not faction_extension_matches or exported_browser.get("player", {}).get("name", "") != browser_payload.player.name or not inventory_matches or not equipment_matches:
+			failures.append("browser import/export must preserve potions, rarity, affixes, item bonuses, forge upgrades and generation seed alongside nested unknown extension data")
 	# Exercise the actual browser import -> native slot -> browser export path
 	# for every legacy schema boundary, not only the in-memory migrator.
 	for legacy_import_version in range(1, 18):
