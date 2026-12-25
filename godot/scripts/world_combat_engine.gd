@@ -1180,17 +1180,17 @@ static func add_item(hero: Dictionary, item_id: String, quantity: int = 1, rarit
 		inventory.append(stack)
 	else:
 		var seed_base := generation_seed if generation_seed >= 0.0 else randf()
-		for index in range(quantity):
+		var loot_state := WorldLootGenerator.create_state(seed_base) if WorldLootGenerator.is_equipment(item) else []
+		for _index in range(quantity):
 			if WorldLootGenerator.is_equipment(item):
-				var item_seed := fposmod(seed_base + float(index) * 0.6180339887498949, 1.0)
-				var generated := WorldLootGenerator.generate(item,item_seed,allow_mythic,hero,is_rift,rarity)
+				var generated := WorldLootGenerator.generate_with_state(item,loot_state,allow_mythic,hero,is_rift,rarity,seed_base)
 				if generated.is_empty():
 					return false
 				var instance: Dictionary = {
 					"id":item_id,"qty":1,"bonus":generated.bonus,
 					"affixes":generated.affixes,"rarity":generated.rarity,
 					"runes":[],"sockets":int(item.get("sockets",0)),
-					"seed":item_seed,"allowMythic":allow_mythic
+					"seed":seed_base,"allowMythic":allow_mythic
 				}
 				inventory.append(instance)
 			else:
