@@ -695,12 +695,8 @@ function render() {
   }
 
   const px = p.x - cam.x, py = p.y - cam.y;
-  const bw = 50;
-  ctx.fillStyle = '#05020a'; ctx.fillRect(px - bw / 2, py - 42, bw, 4); ctx.fillRect(px - bw / 2, py - 36, bw, 3);
-  ctx.fillStyle = isLowHp ? `rgba(220, 40, 40, ${0.75 + 0.25 * Math.sin(performance.now() / 200)})` : '#d63030'; 
-  ctx.fillRect(px - bw / 2, py - 42, bw * (p.hp / p.maxHp), 4);
-  ctx.fillStyle = state.game.player.class === 'warrior' ? '#d000ff' : '#3060d6';
-  ctx.fillRect(px - bw / 2, py - 36, bw * (p.mp / p.maxMp), 3);
+  // Keep the hero silhouette clear: HP/resource are already shown in the
+  // fixed status panel, so floating bars above the player only obscure the sprite.
 
   // Подсказка про E
   if (!ow.combat && ow.secretWalls) {
