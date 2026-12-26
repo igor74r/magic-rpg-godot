@@ -350,6 +350,9 @@ function onKeyDown(e) {
   if (!state.overworld || !state.overworld.active) return;
   state.overworld.keys ||= {};
   const k = getLogicalKey(e);
+  // Arrow keys scroll the document by default. In the overworld they must stay
+  // captured by the game so vertical movement cannot move the page/canvas away.
+  if (['w', 'a', 's', 'd'].includes(k)) e.preventDefault();
   if (isPaused()) { if (k === 'escape') { e.preventDefault(); closePauseMenu(); } return; }
   if (k === 'escape') {
     e.preventDefault(); if (state.overworld.defeated) return;
@@ -388,13 +391,14 @@ function onKeyDown(e) {
     if (k === '6') { e.preventDefault(); owOpenAbilities(); return; }
     return;
   }
-  if (['w', 'a', 's', 'd'].includes(k)) { e.preventDefault(); state.overworld.keys[k] = true; }
+  if (['w', 'a', 's', 'd'].includes(k)) state.overworld.keys[k] = true;
 }
 
 function onKeyUp(e) {
   if (!state.overworld) return;
   state.overworld.keys ||= {};
   const k = getLogicalKey(e);
+  if (['w', 'a', 's', 'd'].includes(k)) e.preventDefault();
   state.overworld.keys[k] = false;
 }
 
