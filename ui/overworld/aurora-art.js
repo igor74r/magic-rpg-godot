@@ -270,6 +270,46 @@ function makeTimbervaleBuilding(style, atlas) {
   g.fillStyle = accents[style] || accents.home;
   g.fillRect(76, 67, 8, 3);
   g.fillRect(78, 64, 4, 3);
+  if (style === 'hall') {
+    // Aurora town crest and a small roof finial.
+    g.fillStyle = '#513b30'; g.fillRect(72, 10, 16, 15);
+    g.fillStyle = '#e4c66e'; g.fillRect(77, 13, 6, 8);
+    g.fillRect(79, 3, 2, 8); g.fillRect(76, 6, 8, 2);
+  } else if (style === 'forge') {
+    // The chimney tile and ember vent make the smithy immediately readable.
+    tile(3, 4, 4, 0);
+    g.fillStyle = '#513b30'; g.fillRect(132, 18, 8, 9);
+    g.fillStyle = '#e98245'; g.fillRect(134, 21, 4, 4);
+    g.fillStyle = '#ffd27a'; g.fillRect(135, 22, 2, 2);
+  } else if (style === 'healer') {
+    // Herb boxes and blossoms sit below the cottage windows.
+    g.fillStyle = '#684b35'; g.fillRect(8, 84, 30, 5); g.fillRect(122, 84, 30, 5);
+    for (let x = 12; x < 36; x += 6) {
+      g.fillStyle = '#4f8050'; g.fillRect(x, 78, 2, 7);
+      g.fillStyle = x % 2 ? '#d9a5bd' : '#f0d48b'; g.fillRect(x - 1, 76, 4, 3);
+    }
+    for (let x = 126; x < 150; x += 6) {
+      g.fillStyle = '#4f8050'; g.fillRect(x, 78, 2, 7);
+      g.fillStyle = x % 2 ? '#d9a5bd' : '#f0d48b'; g.fillRect(x - 1, 76, 4, 3);
+    }
+  } else if (style === 'alchemy') {
+    // A tall chimney and bright potion bottles distinguish the alchemist's lab.
+    tile(3, 4, 4, 0);
+    g.fillStyle = '#9b8acb'; g.fillRect(12, 80, 8, 10);
+    g.fillStyle = '#b7eee0'; g.fillRect(25, 82, 7, 8);
+    g.fillStyle = '#513b30'; g.fillRect(10, 78, 26, 3);
+    g.fillStyle = '#9b8acb'; g.fillRect(126, 78, 7, 12);
+    g.fillStyle = '#b7eee0'; g.fillRect(138, 82, 7, 8);
+  } else if (style === 'market') {
+    // A striped awning gives the market a broad, open frontage.
+    const awning = ['#b95d4b', '#e3b85f', '#6f9368', '#b95d4b', '#e3b85f'];
+    for (let col = 0; col < 5; col++) {
+      g.fillStyle = awning[col];
+      g.fillRect(col * 32, 58, 32, 6);
+      g.fillStyle = '#513b30';
+      g.fillRect(col * 32, 64, 32, 2);
+    }
+  }
   return canvas;
 }
 
