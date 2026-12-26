@@ -27,8 +27,8 @@ const building = { id: 'test-house', buildingStyle: 'home', x: 5, y: 5 };
 const customVillage = [building];
 assert.equal(isVillagePositionBlocked(5 * 48 + 24 - 66, 5 * 48 + 24, 12, customVillage), true,
   'custom village building wall must block the player');
-assert.equal(isVillagePositionBlocked(5 * 48 + 24, 5 * 48 + 24 + 8, 10, customVillage), false,
-  'custom village front doorway must stay open');
+assert.equal(isVillagePositionBlocked(5 * 48 + 24, 5 * 48 + 24 + 8, 10, customVillage), true,
+  'the visible front door must remain solid until an explicit entrance interaction exists');
 const customNature = [{ id: 'test-oak', natureStyle: 'oak', x: 5, y: 5 }];
 assert.equal(isVillagePositionBlocked(5 * 48 + 24, 5 * 48 + 24 + 3, 5, customNature), true,
   'custom village nature footprints must block their solid ground-contact bases');

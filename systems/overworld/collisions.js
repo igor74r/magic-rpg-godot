@@ -1,20 +1,17 @@
 import { LOCATIONS } from '../../data/locations.js';
 import { TILE, isWalkable } from './map.js';
 
-// The collision silhouette follows drawVillageBuilding() in ui/overworld/sprites.js.
-// The central south opening is intentionally left clear as the front doorway.
+// The collision silhouette follows the visible ground footprint of Aurora buildings.
+// Doors stay solid until a dedicated interior transition is implemented.
 // Hero body footprint: 18 px diameter, aligned with the visible torso/legs.
 // Weapons, staffs, bows and animated headwear are cosmetic and do not collide.
 export const PLAYER_COLLISION_RADIUS = 9;
 
 const BUILDING_BODY = Object.freeze({
-  // Enlarged wall footprint follows the 3×3-tile pixel-art building sprite.
   left: -66,
   right: 66,
   top: -35,
-  bottom: 30,
-  doorHalfWidth: 25,
-  doorTop: -7
+  bottom: 30
 });
 
 // Solid square-footprint props in Aurora. Decorative lanterns/flowers are
@@ -26,20 +23,18 @@ const PROP_HALF_SIZE = Object.freeze({
 });
 
 export function getVillageBuildingColliders(statics = LOCATIONS.village.statics) {
-  const buildings = statics.filter(item => item?.buildingStyle);
-  return buildings.flatMap(building => {
+  return statics.filter(item => item?.buildingStyle).map(building => {
     const x = building.x * TILE + TILE / 2;
     const y = building.y * TILE + TILE / 2;
     const b = BUILDING_BODY;
-    const width = b.right - b.left;
-    const height = b.bottom - b.top;
-    const sideWidth = (width - b.doorHalfWidth * 2) / 2;
-    const doorwayWidth = b.doorHalfWidth * 2;
-    return [
-      { id: building.id, part: 'left-wall', x: x + b.left, y: y + b.top, width: sideWidth, height },
-      { id: building.id, part: 'right-wall', x: x + b.doorHalfWidth, y: y + b.top, width: sideWidth, height },
-      { id: building.id, part: 'back-wall', x: x - b.doorHalfWidth, y: y + b.top, width: doorwayWidth, height: b.doorTop - b.top }
-    ];
+    return {
+      id: building.id,
+      part: 'solid-building-body',
+      x: x + b.left,
+      y: y + b.top,
+      width: b.right - b.left,
+      height: b.bottom - b.top
+    };
   });
 }
 
