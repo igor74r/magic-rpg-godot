@@ -174,8 +174,8 @@ export function spawnStatics(loc, locationId = null, cols = loc.mapCols || 40, r
     };
   });
 
-  // Aurora is an NPC-only hub now: campaign decorations, portals and other
-  // static scenery are intentionally not injected into this location.
+  // Aurora's buildings, portals and decoration are authored in LOCATIONS;
+  // keep this layout deterministic instead of injecting duplicate campaign props.
   if (loc.theme !== 'village' && locationId && locationId !== 'rift' && !locationId.startsWith('tower-floor-')) {
     const cx = Math.floor(cols / 2), cy = Math.floor(rows / 2);
     objects.push(
