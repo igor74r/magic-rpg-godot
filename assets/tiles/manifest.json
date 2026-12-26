@@ -103,10 +103,22 @@
     "columns": 8,
     "rows": 1,
     "displaySizes": {
-      "tree": [72, 90],
-      "hedge": [78, 62],
-      "fence": [78, 42],
-      "flowerbed": [60, 34]
+      "tree": [
+        72,
+        90
+      ],
+      "hedge": [
+        78,
+        62
+      ],
+      "fence": [
+        78,
+        42
+      ],
+      "flowerbed": [
+        60,
+        34
+      ]
     },
     "styles": [
       "oak",
@@ -127,5 +139,21 @@
     "rows": 1,
     "displaySize": 96,
     "usage": "Dedicated 16-bit pixel-art stone arch and rift aperture for Aurora's central world portal"
+  },
+  "timbervaleVillage": {
+    "tileAtlas": {
+      "file": "../aurora/timbervale-tiles-atlas.png",
+      "tileSize": 32,
+      "columns": 8,
+      "rows": 8,
+      "usage": "Timbervale cottage roofs, walls, windows, doors and fence pieces used only in Aurora"
+    },
+    "propAtlas": {
+      "file": "../aurora/timbervale-props-atlas.png",
+      "tileSize": 32,
+      "columns": 10,
+      "rows": 5,
+      "usage": "Timbervale oak, pine, berry bush, flowers, signpost, well, bench, lantern and yard props used only in Aurora"
+    }
   }
 }
