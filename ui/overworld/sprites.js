@@ -902,8 +902,16 @@ function drawAuroraNature(ctx,x,y,style){
       stump: [72, 66], hedge: [96, 72], fence: [108, 54], flowerbed: [84, 48]
     }[style] || [72, 72];
     const [width, height] = size;
-    const fallback = getAuroraNatureSprite(style);
-    ctx.drawImage(fallback, Math.round(x - width / 2), Math.round(y - height + 8), width, height);
+    const legacyAtlas = getAuroraNatureAtlas();
+    const legacyFrame = AURORA_NATURE_FRAMES.get(style);
+    if (Number.isInteger(legacyFrame) && legacyAtlas && legacyAtlas.complete && legacyAtlas.naturalWidth) {
+      const crop = getAuroraNatureFrameBounds(legacyAtlas, legacyFrame);
+      ctx.drawImage(legacyAtlas, legacyFrame * 64 + crop.x, crop.y, crop.width, crop.height,
+        Math.round(x - width / 2), Math.round(y - height + 8), width, height);
+    } else {
+      const fallback = getAuroraNatureSprite(style);
+      ctx.drawImage(fallback, Math.round(x - width / 2), Math.round(y - height + 8), width, height);
+    }
   } finally {
     ctx.restore();
   }
