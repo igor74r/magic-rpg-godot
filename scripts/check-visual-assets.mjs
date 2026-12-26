@@ -187,7 +187,7 @@ assert.ok(renderer.includes('drawAuroraGroundTransitions(ctx, type'), 'village r
 assert.ok(atlasRenderer.includes('sourceColumn = type * 4 + variant'), 'Aurora ground must select deterministic authored terrain variants');
 assert.ok(atlasRenderer.includes('drawAuroraGrassDetails(ctx, x, y, size, tileX, tileY)'), 'Aurora grass must render deterministic cached pixel accents');
 assert.ok(atlasRenderer.includes('const count = 2 + (n % 2);') && atlasRenderer.includes('ctx.globalAlpha = 0.14;'), 'Aurora grass accents must remain extremely sparse and low-contrast');
-assert.ok(atlasRenderer.includes('ctx.globalAlpha = type === 0 ? 0.26 : 1;') && atlasRenderer.includes('ctx.globalAlpha = previousAlpha;'), 'Aurora grass atlas must remain subordinate to the flat base and restore Canvas alpha');
+assert.ok(atlasRenderer.includes('ctx.globalAlpha = 1;') && atlasRenderer.includes('ctx.globalAlpha = previousAlpha;'), 'opaque Timbervale grass and cobblestone tiles must render at full strength and restore Canvas alpha');
 assert.ok(atlasRenderer.includes('auroraGrassDetailCache'), 'Aurora grass details must be cached to avoid per-frame asset allocation');
 assert.ok(atlasRenderer.includes('const key = seed & 255'), 'Aurora ground must retain enough distinct cached grass detail patterns');
 assert.ok(atlasRenderer.includes('A few tiny flower pixels'), 'Aurora grass may include tiny flat-color flowers, without blur or gradients');
