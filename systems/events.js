@@ -5,9 +5,6 @@ export function on(event, cb) {
   listeners.get(event).add(cb);
 }
 
-export function off(event, cb) {
-  listeners.get(event)?.delete(cb);
-}
 
 export function emit(event, payload) {
   listeners.get(event)?.forEach(cb => {
