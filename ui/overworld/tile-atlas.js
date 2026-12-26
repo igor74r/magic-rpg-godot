@@ -152,7 +152,7 @@ export function drawAuroraGroundTile(ctx, type, x, y, size, tileX = 0, tileY = 0
     ctx.fillStyle = '#526b3f';
     ctx.fillRect(x, y, size, size);
     ctx.imageSmoothingEnabled = false;
-    ctx.globalAlpha = type === 0 ? 0.26 : 1;
+    ctx.globalAlpha = 1;
     ctx.drawImage(auroraGroundImage, sourceColumn * TILE_SIZE, 0, TILE_SIZE, TILE_SIZE, x, y, size, size);
     ctx.globalAlpha = previousAlpha;
     if (type === 0) drawAuroraGrassDetails(ctx, x, y, size, tileX, tileY);
