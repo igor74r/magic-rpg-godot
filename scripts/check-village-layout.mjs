@@ -8,15 +8,25 @@ assert.equal(village.mapCols, 19, 'Aurora width must be exactly half of the prev
 assert.equal(village.mapRows, 14, 'Aurora height must be exactly half of the previous 28 tiles');
 assert.equal(village.safe, true, 'Aurora remains a safe location');
 assert.deepEqual(village.enemies, [], 'Aurora must not spawn enemies');
-assert.equal(village.statics.length, 9, 'only nine service NPCs remain in statics');
+assert.equal(village.statics.length, 11, 'nine service NPCs and two portals remain in statics');
 assert.equal(village.npcs.length, 7, 'all seven roaming/resident NPCs remain');
-assert.equal(village.statics.filter(item => item.buildingStyle || item.natureStyle || item.propStyle).length, 0,
-  'all buildings, vegetation, props and portals must be removed');
-assert.equal(village.npcs.length + village.statics.length, 16, 'all sixteen Aurora NPCs must be preserved');
+assert.equal(village.statics.filter(item => item.buildingStyle || item.natureStyle || (item.propStyle && !['world-portal', 'tower-gate'].includes(item.propStyle))).length, 0,
+  'all scenery must be removed except the two requested portals');
+assert.equal(village.npcs.length + village.statics.filter(item => !['world-portal', 'tower-portal'].includes(item.id)).length, 16, 'all sixteen Aurora NPCs must be preserved');
+const worldPortal = village.statics.find(item => item.id === 'world-portal');
+const towerPortal = village.statics.find(item => item.id === 'tower-portal');
+assert.ok(worldPortal && towerPortal, 'both world and tower portals must be present');
+assert.equal(worldPortal.propStyle, 'world-portal');
+assert.equal(towerPortal.propStyle, 'tower-gate');
+assert.equal(worldPortal.decorative, false);
+assert.equal(towerPortal.decorative, false);
+assert.equal(worldPortal.y, towerPortal.y, 'portals must stand side by side in one row');
+assert.ok(Math.abs(worldPortal.x - towerPortal.x) <= 6, 'portals must be placed beside one another');
+assert.ok([worldPortal, towerPortal].every(item => item.x > 0 && item.x < village.mapCols && item.y > 0 && item.y < village.mapRows), 'both portals must fit inside the compact village');
 
 const allNpcs = [
   ...village.npcs.map(item => ({ ...item, source: 'npcs' })),
-  ...village.statics.map(item => ({ ...item, source: 'statics' }))
+  ...village.statics.filter(item => !['world-portal', 'tower-portal'].includes(item.id)).map(item => ({ ...item, source: 'statics' }))
 ].sort((a, b) => a.y - b.y);
 assert.ok(allNpcs.every(item => item.x === 9.5), 'all NPCs must share one centered vertical column');
 assert.ok(allNpcs.every(item => item.x >= 0 && item.x < village.mapCols && item.y >= 0 && item.y < village.mapRows),
@@ -43,4 +53,4 @@ assert.deepEqual(spawnNPCs(village, 'village', () => 0.5).map(npc => npc.id).sor
 assert.deepEqual(spawnStatics(village, 'village').map(npc => npc.id).sort(),
   village.statics.map(npc => npc.id).sort(), 'all service NPCs must remain interactable static NPCs');
 
-console.log('check-village-layout: PASS (19x14 empty ground, 16 NPCs in one vertical column, no scenery)');
+console.log('check-village-layout: PASS (19x14 empty ground, 16 NPCs in one vertical column, two adjacent portals)');
