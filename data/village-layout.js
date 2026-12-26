@@ -11,7 +11,7 @@ export const VILLAGE_LOCATION = Object.freeze({
   mapCols: 24,
   mapRows: 18,
   spawnX: 12,
-  spawnY: 12.2,
+  spawnY: 11.5,
   npcs: [
     { id: 'cat', emoji: '🐈', name: 'Кошка', x: 2.2, y: 2.2, ambient: true, wanderRadius: 18 },
     { id: 'kids', emoji: '👦', name: 'Дети', x: 21.5, y: 2.3, ambient: true, wanderRadius: 18 },

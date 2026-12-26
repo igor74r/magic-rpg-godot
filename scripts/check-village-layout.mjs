@@ -9,7 +9,7 @@ assert.equal(village.mapCols, 24);
 assert.equal(village.mapRows, 18);
 assert.equal(village.safe, true);
 assert.deepEqual(village.enemies, []);
-assert.deepEqual([village.spawnX, village.spawnY], [12, 12.2]);
+assert.deepEqual([village.spawnX, village.spawnY], [12, 11.5]);
 assert.equal(village.npcs.length, 7);
 
 const buildings = village.statics.filter(item => item.buildingStyle);
@@ -53,6 +53,11 @@ assert.ok(spawned.filter(item => item.buildingStyle).every(item => item.interact
 const ambient = spawnNPCs(village, 'village', () => 0.5);
 assert.equal(ambient.length, village.npcs.length);
 assert.ok(ambient.every(npc => npc.interactionRadius === 0 && npc.wanderRadius > 0));
+
+const spawnX = village.spawnX * 48 + 24;
+const spawnY = village.spawnY * 48 + 24;
+assert.equal(isVillagePositionBlocked(spawnX, spawnY, 9, village.statics), false,
+  'player spawn must be outside all building, prop and nature colliders');
 
 const buildingColliders = getVillageBuildingColliders(village.statics);
 const natureColliders = getVillageNatureColliders(village.statics);
