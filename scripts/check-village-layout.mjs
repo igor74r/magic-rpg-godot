@@ -76,6 +76,16 @@ assert.ok(village.statics.some(item => item.id === 'tower-portal' && item.propSt
 const plazaProps = village.statics.filter(item => item.propStyle);
 assert.ok(plazaProps.some(item => item.propStyle === 'fountain'), 'central square must have its fountain');
 assert.ok(plazaProps.some(item => item.propStyle === 'lantern'), 'central square must have lanterns');
+assert.equal(plazaProps.filter(item => item.propStyle === 'banner').length, 2,
+  'Aurora north approach must be framed by two heraldic banners');
+assert.equal(plazaProps.filter(item => item.propStyle === 'brazier').length, 2,
+  'Aurora lower plaza must have a balanced pair of warm braziers');
+for (const prop of plazaProps.filter(item => ['banner', 'brazier'].includes(item.propStyle))) {
+  assert.equal(isBlocked(map, prop.x, prop.y, 'village'), false,
+    `${prop.id}: decorative landmark must stand on a walkable tile`);
+  assert.equal(isVillagePositionBlocked(prop.x * 48 + 24, prop.y * 48 + 24, 8), false,
+    `${prop.id}: decorative landmark must never block player movement`);
+}
 assert.ok(!plazaProps.some(item => item.propStyle === 'planter'), 'minimal central square must keep flower planters out of the walking lanes');
 assert.ok(plazaProps.every(item => item.decorative || ['world-portal', 'tower-portal'].includes(item.id)),
   'only portals may intercept interactions among plaza props');
