@@ -216,6 +216,36 @@ try {
     assert.equal(await page.locator('.dashboard-context-actions button').innerText(), '🌀 Портал миров',
       `${vp.name}: portal shortcut must remain`);
     await capture(page, `${vp.name}-01-gameplay`);
+    // Vertical movement must pan the overworld camera, never scroll the document
+    // and carry the entire game canvas out of view.
+    const verticalBefore = await page.evaluate(async () => {
+      const { state } = await import('/systems/state.js');
+      return { cameraY: state.overworld.camera.y, scrollY: window.scrollY };
+    });
+    await page.keyboard.down('ArrowUp');
+    await page.waitForTimeout(900);
+    await page.keyboard.up('ArrowUp');
+    const verticalAfterUp = await page.evaluate(async () => {
+      const { state } = await import('/systems/state.js');
+      return { cameraY: state.overworld.camera.y, scrollY: window.scrollY,
+        canvasVisible: document.querySelector('#overworld-canvas').getBoundingClientRect().height > 0 };
+    });
+    assert.ok(Math.abs(verticalAfterUp.cameraY - verticalBefore.cameraY) > 1,
+      `${vp.name}: moving up must move the vertical camera`);
+    assert.equal(verticalAfterUp.scrollY, verticalBefore.scrollY,
+      `${vp.name}: ArrowUp must not scroll the page away from the game`);
+    assert.ok(verticalAfterUp.canvasVisible, `${vp.name}: game canvas must remain visible after moving up`);
+    await page.keyboard.down('ArrowDown');
+    await page.waitForTimeout(900);
+    await page.keyboard.up('ArrowDown');
+    const verticalAfterDown = await page.evaluate(async () => {
+      const { state } = await import('/systems/state.js');
+      return { cameraY: state.overworld.camera.y, scrollY: window.scrollY };
+    });
+    assert.ok(Math.abs(verticalAfterDown.cameraY - verticalAfterUp.cameraY) > 1,
+      `${vp.name}: moving down must move the vertical camera`);
+    assert.equal(verticalAfterDown.scrollY, verticalBefore.scrollY,
+      `${vp.name}: ArrowDown must not scroll the page away from the game`);
     // Move northwest from the plaza so the real in-world QA frame includes
     // residential and craft courtyards, not only the initial portal viewport.
     await page.keyboard.down('ArrowUp');
