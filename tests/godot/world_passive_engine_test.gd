@@ -1,6 +1,7 @@
 extends SceneTree
 
 const PassiveEngine = preload("res://godot/scripts/world_passive_engine.gd")
+const PassiveTree = preload("res://godot/scripts/world_passive_tree.gd")
 
 func _initialize() -> void:
 	call_deferred("_run")
@@ -54,6 +55,28 @@ func _run() -> void:
 	if bool(PassiveEngine.reset(hero).get("ok", false)):
 		failures.append("reset must reject a tree with no allocated nodes")
 
+	var branch_sets := {
+		"warrior": ["might", "bulwark", "fury", "endurance", "tactics"],
+		"mage": ["fire", "frost", "arcane", "ward", "void"],
+		"archer": ["precision", "evasion", "poison", "traps", "hunter"]
+	}
+	for class_id in branch_sets:
+		var mastery_tree: Dictionary = PassiveTree.get_tree(class_id)
+		if mastery_tree.nodes.size() != 36:
+			failures.append("%s passive tree must contain 35 nodes plus start" % class_id)
+		for branch_id in branch_sets[class_id]:
+			var mastery_id := "%s-%s-7" % [class_id, branch_id]
+			var mastery_node: Dictionary = mastery_tree.nodes.get(mastery_id, {})
+			if mastery_node.is_empty() or int(mastery_node.get("levelReq", 0)) != 50:
+				failures.append("%s must expose its level-50 mastery capstone" % mastery_id)
+	var mastery_hero := {"class": "warrior", "level": 50, "passives": ["start"], "passivePoints": 7, "gold": 0}
+	for index in range(1, 7):
+		var path_result: Dictionary = PassiveEngine.allocate(mastery_hero, "warrior-might-%d" % index)
+		if not bool(path_result.get("ok", false)): failures.append("mastery path node %d must be allocatable" % index)
+	var mastery_result: Dictionary = PassiveEngine.allocate(mastery_hero, "warrior-might-7")
+	if not bool(mastery_result.get("ok", false)): failures.append("level-50 warrior mastery must be allocatable")
+	if float(PassiveEngine.get_bonus(mastery_hero).get("dmgMult", 1.0)) <= 1.5:
+		failures.append("mastery capstone must contribute to combat bonus aggregation")
 	var talent_hero := {
 		"class": "warrior",
 		"level": 4,
