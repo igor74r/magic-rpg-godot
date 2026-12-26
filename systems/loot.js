@@ -31,9 +31,3 @@ export function getLootDropChance(baseChance, player, game = null) {
   return Math.max(0, Math.min(1, base * luckMultiplier * reputationMultiplier * factionMultiplier));
 }
 
-export function getRiftLootTierBonus(player) {
-  const cleared = Array.isArray(player?.riftClearedLocations)
-    ? new Set(player.riftClearedLocations).size
-    : 0;
-  return Math.min(0.30, Math.max(0, cleared) * 0.10);
-}
