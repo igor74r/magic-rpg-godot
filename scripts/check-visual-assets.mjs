@@ -132,6 +132,7 @@ assert.ok(villageSprites.includes('Stepped rectangular footprint: crisp pixel-ar
 assert.ok(!/ctx\.(?:beginPath|arc|stroke|strokeRect)\s*\(/.test(npcDetails), 'Aurora NPC role details must avoid antialiased vector strokes');
 assert.ok(villageSprites.includes('frame * 64, 0, 64, 64'), 'village props must sample the 64px atlas frames');
 assert.ok(villageSprites.includes("new URL('../../assets/aurora/timbervale-props-atlas.png', import.meta.url)") && villageSprites.includes('const timbervaleCrops = {'), 'matching Aurora props must use the Timbervale atlas while unsupported styles retain the authored Aurora atlas');
+assert.ok(villageSprites.includes('getTimbervaleTilesAtlas') && villageSprites.includes("if (style === 'fence')"), 'Aurora garden fences must use Timbervale fence tiles');
 assert.ok(villageSprites.includes('ctx.imageSmoothingEnabled = false'), 'village prop atlas must render with crisp nearest-neighbour pixels');
 assert.ok(villageSprites.includes('  } finally {\n    ctx.restore();'), 'village prop draws must restore Canvas state after failures');
 assert.ok(!villageSprites.includes('function drawVillagePropRaw'), 'legacy procedural village prop rasterizer must be removed');
