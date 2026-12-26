@@ -36,25 +36,21 @@ assert.deepEqual(contactSorted.map(entry => entry.item.id), ['hero', 'building',
   'large Aurora props and buildings must sort against their rendered ground-contact points');
 
 const auroraStatics = spawnStatics(LOCATIONS.village, 'village');
-const byId = id => auroraStatics.find(item => item.id === id);
-assert.equal(byId('forge-building').depthY, 7 * 48 + 24 + 8,
-  'Aurora buildings must use the rendered sprite base as their depth anchor');
-assert.equal(byId('aurora-oak-nw').depthY, 3 * 48 + 24 + 8,
-  'Aurora nature sprites must use their ground-contact base as their depth anchor');
-assert.equal(byId('world-portal').depthY, 13 * 48 + 24 + 48,
-  '64px prop-atlas frames scaled to 96px must sort by their bottom edge');
+assert.equal(auroraStatics.length, 9, 'Aurora must depth-sort its nine remaining service NPCs');
+assert.ok(auroraStatics.every(item => !item.buildingStyle && !item.natureStyle && !item.propStyle),
+  'NPC-only Aurora must not inject scenery into the static render layer');
+assert.ok(auroraStatics.every(item => Number.isFinite(item.x) && Number.isFinite(item.y)),
+  'service NPCs must retain valid world coordinates');
+const sortedAuroraNpcs = [...LOCATIONS.npcs || []];
+assert.ok(auroraStatics.every(item => item.depthY === undefined),
+  'service NPCs use their own body position as the depth anchor');
 
 const previousGame = state.game;
 try {
   state.game = { storyDragons: { 'ash-herald': true, 'ice-grasp': true, 'blood-crown': true } };
   const storyStatics = spawnStatics(LOCATIONS.village, 'village');
-  const storyById = id => storyStatics.find(item => item.id === id);
-  assert.equal(storyById('aurora-ash-victory').depthY, 6 * 48 + 24 + 48,
-    'Ash Herald victory banner must use the prop atlas ground-contact anchor');
-  assert.equal(storyById('aurora-ice-victory').depthY, 10 * 48 + 24 + 48,
-    'Ice Grasp victory lantern must use the prop atlas ground-contact anchor');
-  assert.equal(storyById('aurora-rift-ward').depthY, 5 * 48 + 24 + 48,
-    'Blood Crown memorial must use the prop atlas ground-contact anchor');
+  assert.equal(storyStatics.length, 9,
+    'campaign victories must not add banners, lanterns or memorials to the NPC-only village');
 } finally {
   state.game = previousGame;
 }
