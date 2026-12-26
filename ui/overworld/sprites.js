@@ -746,6 +746,13 @@ function getVillagePropAtlas() {
   villagePropAtlas.src = new URL('../../assets/aurora/timbervale-props-atlas.png', import.meta.url).href;
   return villagePropAtlas;
 }
+let legacyVillagePropAtlas = null;
+function getLegacyVillagePropAtlas() {
+  if (legacyVillagePropAtlas || typeof Image === 'undefined') return legacyVillagePropAtlas;
+  legacyVillagePropAtlas = new Image();
+  legacyVillagePropAtlas.src = new URL('../../assets/aurora/village-props-atlas.png', import.meta.url).href;
+  return legacyVillagePropAtlas;
+}
 function getAuroraWorldPortalAtlas() {
   if (auroraWorldPortalAtlas || typeof Image === 'undefined') return auroraWorldPortalAtlas;
   auroraWorldPortalAtlas = new Image();
@@ -929,52 +936,39 @@ function drawVillageProp(ctx, x, y, style) {
     }
     return;
   }
-  if (style === 'tower-gate') {
-    // Keep the existing tower portal artwork independent from the village pack.
-    const atlas = getAuroraWorldPortalAtlas();
-    if (atlas && atlas.complete && atlas.naturalWidth) {
-      ctx.save();
-      try {
-        ctx.imageSmoothingEnabled = false;
-        ctx.drawImage(atlas, 0, 0, 64, 64, Math.round(x - 48), Math.round(y - 48), 96, 96);
-        ctx.globalAlpha = 0.45;
-        ctx.fillStyle = '#9b7bff';
-        ctx.fillRect(Math.round(x - 28), Math.round(y - 34), 56, 68);
-      } finally { ctx.restore(); }
-    }
-    return;
-  }
   // [source x, source y, source width, source height, destination width, destination height]
-  const crops = {
+  const timbervaleCrops = {
     lantern: [288, 0, 32, 64, 48, 96],
-    memorial: [128, 0, 32, 32, 48, 48],
     bench: [224, 32, 64, 32, 96, 48],
-    stall: [192, 0, 32, 64, 48, 84],
     fountain: [128, 32, 64, 64, 96, 96],
     planter: [160, 0, 32, 32, 54, 42],
     banner: [192, 0, 32, 64, 42, 84],
-    brazier: [256, 0, 32, 32, 48, 48],
-    anvil: [224, 0, 32, 32, 48, 48],
-    woodpile: [224, 0, 32, 32, 54, 42],
-    cart: [256, 0, 32, 32, 60, 48],
     barrels: [256, 0, 32, 32, 48, 48],
-    'herb-rack': [160, 0, 32, 32, 48, 42],
-    'frost-lantern': [288, 0, 32, 64, 48, 96],
-    'rift-ward': [192, 0, 32, 64, 48, 84]
+    'frost-lantern': [288, 0, 32, 64, 48, 96]
   };
-  const crop = crops[style];
+  const crop = timbervaleCrops[style];
   const atlas = getVillagePropAtlas();
-  if (!crop || !atlas || !atlas.complete || !atlas.naturalWidth) return;
-  const [sx, sy, sw, sh, width, height] = crop;
   ctx.save();
   try {
     ctx.imageSmoothingEnabled = false;
-    ctx.drawImage(atlas, sx, sy, sw, sh,
-      Math.round(x - width / 2), Math.round(y - height + 8), width, height);
-    if (style === 'lantern' || style === 'frost-lantern' || style === 'brazier') {
-      ctx.globalAlpha = 0.42 + Math.sin(performance.now() * 0.002 + x * 0.03) * 0.12;
-      ctx.fillStyle = style === 'frost-lantern' ? '#c9f5ff' : '#ffe39a';
-      ctx.fillRect(Math.round(x - 3), Math.round(y - height + 22), 6, 6);
+    if (crop && atlas && atlas.complete && atlas.naturalWidth) {
+      const [sx, sy, sw, sh, width, height] = crop;
+      ctx.drawImage(atlas, sx, sy, sw, sh,
+        Math.round(x - width / 2), Math.round(y - height + 8), width, height);
+      if (style === 'lantern' || style === 'frost-lantern') {
+        ctx.globalAlpha = 0.42 + Math.sin(performance.now() * 0.002 + x * 0.03) * 0.12;
+        ctx.fillStyle = style === 'frost-lantern' ? '#c9f5ff' : '#ffe39a';
+        ctx.fillRect(Math.round(x - 3), Math.round(y - height + 22), 6, 6);
+      }
+      return;
+    }
+    // Props without a Timbervale equivalent retain their correctly matched Aurora frame.
+    const legacy = getLegacyVillagePropAtlas();
+    const frame = VILLAGE_PROP_FRAMES.get(style);
+    if (Number.isInteger(frame) && legacy && legacy.complete && legacy.naturalWidth) {
+      ctx.drawImage(legacy, frame * 64, 0, 64, 64,
+        Math.round(x - 48), Math.round(y - 48), 96, 96);
+      return;
     }
   } finally {
     ctx.restore();
