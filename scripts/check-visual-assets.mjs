@@ -18,6 +18,7 @@ for (const asset of [
   'assets/tiles/terrain/atlas.png',
   'assets/aurora/ground-atlas.png',
   'assets/aurora/village-props-atlas.png','assets/aurora/nature-atlas.png','assets/aurora/world-portal.png',
+  'assets/aurora/timbervale-props-atlas.png','assets/aurora/timbervale-tiles-atlas.png',
   'assets/tiles/dungeons/atlas.png',
   'assets/tiles/props/atlas.png',
   'assets/branding/mana-crystal.png',
@@ -57,11 +58,17 @@ assert.equal(naturePng.readUInt32BE(20), 80, 'Aurora nature atlas must preserve 
 assert.equal(naturePng[25], 6, 'Aurora nature atlas must preserve transparent RGBA pixels');
 assert.equal(manifest.auroraNature?.columns, 8, 'Aurora nature atlas must define eight authored styles');
 assert.deepEqual(manifest.auroraNature?.styles, ['oak','pine','bush','rock','stump','hedge','fence','flowerbed']);
+const timbervalePropsPng = readFileSync(new URL('../assets/aurora/timbervale-props-atlas.png', import.meta.url));
+assert.equal(timbervalePropsPng.readUInt32BE(16), 320, 'Timbervale village prop atlas must be ten 32px columns');
+assert.equal(timbervalePropsPng.readUInt32BE(20), 160, 'Timbervale village prop atlas must be five 32px rows');
+const timbervaleTilesPng = readFileSync(new URL('../assets/aurora/timbervale-tiles-atlas.png', import.meta.url));
+assert.equal(timbervaleTilesPng.readUInt32BE(16), 256, 'Timbervale building atlas must be eight 32px columns');
+assert.equal(timbervaleTilesPng.readUInt32BE(20), 256, 'Timbervale building atlas must be eight 32px rows');
 const portalPng = readFileSync(new URL('../assets/aurora/world-portal.png', import.meta.url));
 assert.equal(portalPng.readUInt32BE(16), 64, 'Aurora world portal sprite must be 64px wide');
 assert.equal(portalPng.readUInt32BE(20), 64, 'Aurora world portal sprite must be 64px high');
 assert.equal(manifest.auroraWorldPortal?.columns, 1, 'Aurora world portal must use its dedicated authored sprite');
-const pngAssets = ['assets/aurora/ground-atlas.png','assets/aurora/village-props-atlas.png','assets/aurora/nature-atlas.png','assets/aurora/world-portal.png','assets/tiles/terrain/atlas.png','assets/tiles/dungeons/atlas.png','assets/tiles/props/atlas.png','assets/branding/mana-crystal.png'];
+const pngAssets = ['assets/aurora/ground-atlas.png','assets/aurora/village-props-atlas.png','assets/aurora/nature-atlas.png','assets/aurora/world-portal.png','assets/aurora/timbervale-props-atlas.png','assets/aurora/timbervale-tiles-atlas.png','assets/tiles/terrain/atlas.png','assets/tiles/dungeons/atlas.png','assets/tiles/props/atlas.png','assets/branding/mana-crystal.png'];
 function crc32Png(buffer) {
   let crc = 0xffffffff;
   for (const byte of buffer) {
@@ -100,6 +107,7 @@ assert.ok(villageArt.includes('imageSmoothingEnabled=false'), 'Aurora pixel art 
 assert.ok(villageArt.includes('  } finally {\n    ctx.restore();'), 'Aurora building draws must restore Canvas state after failures');
 assert.ok(!/create(?:Linear|Radial)Gradient|\.svg/i.test(villageArt), 'Aurora pixel art must not use gradients or vector assets');
 assert.ok(villageArt.includes('drawHall') && villageArt.includes('drawForge') && villageArt.includes('drawHealer') && villageArt.includes('drawAlchemy') && villageArt.includes('drawMarket') && villageArt.includes('drawTavern'), 'each village service building must have a distinct authored design');
+assert.ok(villageArt.includes('timbervale-tiles-atlas.png') && villageArt.includes('makeTimbervaleBuilding'), 'Aurora service buildings must use the Timbervale roof, wall, window and door atlas');
 const locationsSource = readFileSync(new URL('../data/locations.js', import.meta.url), 'utf8');
 const locationPropStyles = [...locationsSource.matchAll(/propStyle:\s*['"]([^'"]+)['"]/g)].map(match => match[1]);
 const villageSprites = readFileSync(new URL('../ui/overworld/sprites.js', import.meta.url), 'utf8');
@@ -123,6 +131,7 @@ for (const id of ['well','questBoard','cat']) {
 assert.ok(villageSprites.includes('Stepped rectangular footprint: crisp pixel-art shadow') && !villageSprites.includes('ctx.ellipse('), 'overworld character shadows must use crisp stepped pixel blocks, not antialiased ellipses');
 assert.ok(!/ctx\.(?:beginPath|arc|stroke|strokeRect)\s*\(/.test(npcDetails), 'Aurora NPC role details must avoid antialiased vector strokes');
 assert.ok(villageSprites.includes('frame * 64, 0, 64, 64'), 'village props must sample the 64px atlas frames');
+assert.ok(villageSprites.includes("new URL('../../assets/aurora/timbervale-props-atlas.png', import.meta.url)") && villageSprites.includes('const timbervaleCrops = {'), 'matching Aurora props must use the Timbervale atlas while unsupported styles retain the authored Aurora atlas');
 assert.ok(villageSprites.includes('ctx.imageSmoothingEnabled = false'), 'village prop atlas must render with crisp nearest-neighbour pixels');
 assert.ok(villageSprites.includes('  } finally {\n    ctx.restore();'), 'village prop draws must restore Canvas state after failures');
 assert.ok(!villageSprites.includes('function drawVillagePropRaw'), 'legacy procedural village prop rasterizer must be removed');
