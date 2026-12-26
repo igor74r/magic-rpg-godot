@@ -84,6 +84,7 @@ func _run() -> void:
 			if enemy.is_empty():
 				failures.append("mission references missing enemy: %s" % enemy_id)
 				break
+			enemy["enemyId"] = enemy_id
 			enemy["persistentId"] = "warrior-story-%s-%d" % [mission_id, kill_index]
 			enemy["dropSeed"] = battle_number
 			enemy["dead"] = false
