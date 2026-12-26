@@ -27,7 +27,9 @@ export const LOCATIONS = {
       { id: 'healer', emoji: '💚', name: 'Лекарь Мирра', x: 9.5, y: 10.7 },
       { id: 'alchemist', emoji: '⚗️', name: 'Алхимик Кир', x: 9.5, y: 11.55 },
       { id: 'merchant', emoji: '🛒', name: 'Торговец', x: 9.5, y: 12.4 },
-      { id: 'guard', emoji: '🛡️', name: 'Страж южных ворот', x: 9.5, y: 13.25 }
+      { id: 'guard', emoji: '🛡️', name: 'Страж южных ворот', x: 9.5, y: 13.25 },
+      { id: 'world-portal', name: 'Врата миров', x: 6.5, y: 7.3, propStyle: 'world-portal', interactionRadius: 78, decorative: false },
+      { id: 'tower-portal', name: 'Врата Башни', x: 12.5, y: 7.3, propStyle: 'tower-gate', interactionRadius: 78, decorative: false }
     ]
   },
 
