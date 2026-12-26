@@ -1,0 +1,18 @@
+ShedPixel — Timbervale Cozy RPG 16x16 Starter Pack Licence (CC0 / Royalty-Free Commercial)
+==========================================================================================
+
+This starter pack is 100% FREE for both personal and commercial use.
+
+YOU MAY:
+- Use, modify, recolour, and distribute these assets in unlimited personal, indie,
+  jam, and commercial games, apps, streams, and videos.
+- Include the assets in Godot, Tiled, RPG Maker MV/MZ, Unity, GameMaker, or custom engines.
+- Use with zero attribution required (though a credit to "ShedPixel — shedpixel.itch.io"
+  is always warmly appreciated!).
+
+YOU MAY NOT:
+- Resell or redistribute the raw unmodified asset files as a standalone competing asset pack.
+
+Full Timbervale World & Expansions:
+https://shedpixel.itch.io
+https://shedpixel.itch.io/pixel-cozy-tavern-inn-shop-1616-top-down-modular-interior-tileset
