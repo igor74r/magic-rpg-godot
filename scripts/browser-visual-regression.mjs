@@ -216,6 +216,22 @@ try {
     assert.equal(await page.locator('.dashboard-context-actions button').innerText(), '🌀 Портал миров',
       `${vp.name}: portal shortcut must remain`);
     await capture(page, `${vp.name}-01-gameplay`);
+    // Traverse to the northern edge of Aurora and retain the complete village scenery.
+    await page.keyboard.down('ArrowUp');
+    await page.waitForTimeout(3600);
+    await page.keyboard.up('ArrowUp');
+    const northernVillage = await page.evaluate(async () => {
+      const { state } = await import('/systems/state.js');
+      const ow = state.overworld;
+      return { playerY: ow.player.y, cameraY: ow.camera.y, mapTop: 0,
+        sceneryCount: (ow.statics || []).length + (ow.npcs || []).length,
+        canvasVisible: document.querySelector('#overworld-canvas').getBoundingClientRect().height > 0 };
+    });
+    assert.ok(northernVillage.playerY < 180, `${vp.name}: regression must reach the northern village area`);
+    assert.ok(northernVillage.cameraY < 20, `${vp.name}: camera must reach the northern map edge`);
+    assert.ok(northernVillage.sceneryCount > 20, `${vp.name}: northern village scenery data must remain present`);
+    assert.ok(northernVillage.canvasVisible, `${vp.name}: village canvas must remain visible at the north edge`);
+    await capture(page, `${vp.name}-02-village-north`);
     // Vertical movement must pan the overworld camera, never scroll the document
     // and carry the entire game canvas out of view.
     const verticalBefore = await page.evaluate(async () => {
