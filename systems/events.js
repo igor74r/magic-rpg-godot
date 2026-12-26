@@ -6,6 +6,10 @@ export function on(event, cb) {
 }
 
 
+export function off(event, cb) {
+  listeners.get(event)?.delete(cb);
+}
+
 export function emit(event, payload) {
   listeners.get(event)?.forEach(cb => {
     try { cb(payload); } catch (e) { console.error(`[events] ${event}:`, e); }
