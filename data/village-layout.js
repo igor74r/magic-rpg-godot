@@ -24,7 +24,7 @@ export const VILLAGE_LOCATION = Object.freeze({
   statics: [
     // Northern craft and civic row.
     { id: 'forge', name: 'Кузница', x: 4, y: 3.1, buildingStyle: 'forge', decorative: true },
-    { id: 'hall', name: 'Ратуша Авроры', x: 12, y: 3.1, buildingStyle: 'hall', decorative: true },
+    { id: 'hall', name: 'Ратуша Авроры', x: 14.5, y: 3.1, buildingStyle: 'hall', decorative: true },
     { id: 'healer-house', name: 'Дом лекаря', x: 20, y: 3.1, buildingStyle: 'healer', decorative: true },
     // Southern residential and trade row.
     { id: 'alchemy-house', name: 'Лаборатория алхимика', x: 4, y: 12.8, buildingStyle: 'alchemy', decorative: true },
@@ -32,7 +32,7 @@ export const VILLAGE_LOCATION = Object.freeze({
     { id: 'market-house', name: 'Торговые ряды', x: 20, y: 12.8, buildingStyle: 'market', decorative: true },
 
     // Services retain their original stable IDs for existing gameplay handlers.
-    { id: 'elder', emoji: '👴', name: 'Старейшина Эдвин', x: 12, y: 5.1, interactionRadius: 34 },
+    { id: 'elder', emoji: '👴', name: 'Старейшина Эдвин', x: 14.5, y: 5.1, interactionRadius: 34 },
     { id: 'questBoard', emoji: '📋', name: 'Доска объявлений', x: 12, y: 6.4, interactionRadius: 34 },
     { id: 'herald', emoji: '📢', name: 'Глашатай', x: 10, y: 10.6, interactionRadius: 34 },
     { id: 'bard', emoji: '🎵', name: 'Бард', x: 14, y: 10.6, interactionRadius: 34 },
@@ -45,7 +45,7 @@ export const VILLAGE_LOCATION = Object.freeze({
     // Central plaza: separate approaches prevent portals and services from stacking.
     { id: 'world-portal', name: 'Врата миров', x: 9.5, y: 8.2, propStyle: 'world-portal', interactionRadius: 48, decorative: false },
     { id: 'tower-portal', name: 'Врата Башни', x: 14.5, y: 8.2, propStyle: 'tower-gate', interactionRadius: 48, decorative: false },
-    { id: 'square-fountain', name: 'Фонтан площади', x: 12, y: 9.8, propStyle: 'fountain', decorative: true },
+    { id: 'square-fountain', name: 'Фонтан площади', x: 14, y: 9.8, propStyle: 'fountain', decorative: true },
     { id: 'lantern-nw', name: 'Фонарь площади', x: 8, y: 6.8, propStyle: 'lantern', decorative: true },
     { id: 'lantern-ne', name: 'Фонарь площади', x: 16, y: 6.8, propStyle: 'lantern', decorative: true },
     { id: 'lantern-sw', name: 'Фонарь площади', x: 8, y: 12, propStyle: 'lantern', decorative: true },

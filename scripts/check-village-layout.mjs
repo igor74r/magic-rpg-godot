@@ -58,6 +58,10 @@ const spawnX = village.spawnX * 48 + 24;
 const spawnY = village.spawnY * 48 + 24;
 assert.equal(isVillagePositionBlocked(spawnX, spawnY, 9, village.statics), false,
   'player spawn must be outside all building, prop and nature colliders');
+for (let y = spawnY; y >= 12; y -= 12) {
+  assert.equal(isVillagePositionBlocked(spawnX, y, 9, village.statics), false,
+    'the central northbound lane must remain clear of houses, props and nature');
+}
 
 const buildingColliders = getVillageBuildingColliders(village.statics);
 const natureColliders = getVillageNatureColliders(village.statics);
