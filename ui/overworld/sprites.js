@@ -642,7 +642,7 @@ export function drawHero(ctx, x, y, playerClass, shadowColor, moving = false) {
 
   shadow(ctx, x, y, shadowColor, 15);
   if (moving) drawGait(ctx, x, y + 5, phase, colors, 1.25);
-  blit(ctx, sprite(HERO_MASKS[playerClass] || HUMANOID, colors, 2.8), x, y, bob);
+  blit(ctx, sprite(HERO_MASKS[playerClass] || HUMANOID, colors, 3.0), x, y, bob);
   drawHeroDetails(ctx, x, y, playerClass, bob);
 
   const px = Math.round(x + 17);
@@ -654,23 +654,30 @@ export function drawHero(ctx, x, y, playerClass, shadowColor, moving = false) {
 
   if (playerClass === 'warrior') {
     // Короткий меч и башенный щит — крупные читаемые пиксельные формы.
-    pixel(0,-16,4,20,'#101018'); pixel(1,-15,2,16,'#dbe6f6');
-    pixel(-2,2,8,3,'#c9a227'); pixel(-1,5,3,4,'#6a4935');
-    pixel(-13,-2,8,13,'#101018'); pixel(-12,-1,6,11,'#7d8ca8');
-    pixel(-11,2,4,2,'#dbe6f6'); pixel(-10,5,2,3,'#c9a227');
+    pixel(-1,-23,7,28,'#101018'); pixel(1,-22,3,23,'#dbe6f6');
+    pixel(-3,3,11,4,'#c9a227'); pixel(-1,7,5,5,'#6a4935');
+    pixel(-17,-5,12,19,'#101018'); pixel(-15,-3,8,15,'#7d8ca8');
+    pixel(-14,1,6,3,'#dbe6f6'); pixel(-13,6,4,4,'#c9a227');
+    pixel(-15,-7,8,3,'#dbe6f6');
   } else if (playerClass === 'archer') {
     // Лук и натянутая тетива без сглаженных кривых.
-    pixel(9,-15,3,3,'#9b6836'); pixel(12,-12,3,5,'#9b6836');
-    pixel(12,-7,3,5,'#9b6836'); pixel(9,-2,3,3,'#9b6836');
-    pixel(11,-12,1,12,'#e7d7b3');
-    pixel(-5,-7,17,2,'#d8bd71'); pixel(9,-9,4,2,'#d8bd71');
-    pixel(9,-5,4,2,'#d8bd71');
+    pixel(10,-22,4,4,'#9b6836'); pixel(14,-18,4,7,'#9b6836');
+    pixel(14,-11,4,7,'#9b6836'); pixel(10,-4,4,4,'#9b6836');
+    pixel(12,-18,2,21,'#e7d7b3');
+    pixel(-8,-10,20,3,'#d8bd71'); pixel(10,-13,5,3,'#d8bd71');
+    pixel(10,-6,5,3,'#d8bd71'); pixel(-5,-31,5,8,'#49352c');
   } else {
     // Посох мага и жреца с контрастным кристаллом.
-    pixel(0,-19,3,29,'#101018'); pixel(1,-18,1,26,'#8b633d');
-    pixel(-2,-22,7,5,'#101018');
-    pixel(-1,-21,5,3,playerClass === 'priest' ? '#ffd27a' : '#7ce7ff');
-    pixel(1,-20,2,1,'#fff4d6');
+    pixel(1,-25,4,35,'#101018'); pixel(2,-24,2,32,'#8b633d');
+    pixel(-3,-29,12,8,'#101018');
+    pixel(-1,-27,8,5,playerClass === 'priest' ? '#ffd27a' : '#7ce7ff');
+    pixel(1,-26,4,3,'#fff4d6');
+    if (playerClass === 'priest') {
+      pixel(-8,-37,16,3,'#fff4d6'); pixel(-2,-42,4,13,'#ffd27a');
+      pixel(-5,-32,10,3,'#fff4d6');
+    } else {
+      pixel(-5,-38,10,4,'#34407a'); pixel(-2,-42,4,5,'#7ce7ff');
+    }
   }
   ctx.restore();
 }

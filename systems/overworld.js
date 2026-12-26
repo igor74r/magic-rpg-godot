@@ -45,9 +45,9 @@ export function enterOverworld(locationId, opts = {}) {
   const map = generateMap(locationId, cols, rows, random);
 
   const cx = Math.floor(cols / 2), cy = Math.floor(rows / 2);
-  let spawnX = cx;
-  let spawnY = cy;
-  if (locationId === 'village') spawnY = cy + 1;
+  let spawnX = Number.isFinite(loc.spawnX) ? loc.spawnX : cx;
+  let spawnY = Number.isFinite(loc.spawnY) ? loc.spawnY : cy;
+  if (locationId === 'village' && !Number.isFinite(loc.spawnY)) spawnY = cy + 1;
   const playerPos = { x: spawnX * TILE + TILE / 2, y: spawnY * TILE + TILE / 2 };
 
   const regionSecurityThreat = world && !opts.rifMode && !opts.towerMode

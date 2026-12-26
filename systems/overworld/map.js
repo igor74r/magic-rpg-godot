@@ -38,9 +38,26 @@ export function hashString(str) {
 }
 
 export function generateVillageMap(cols, rows) {
-  // Aurora is intentionally a bare, walkable rectangle. Its only authored
-  // occupants are the NPCs in data/locations.js.
-  return Array.from({ length: rows }, () => Array(cols).fill(0));
+  const grid = Array.from({ length: rows }, () => Array(cols).fill(0));
+  const road = (x, y) => {
+    if (x >= 0 && x < cols && y >= 0 && y < rows) grid[y][x] = 1;
+  };
+  const rectRoad = (left, top, right, bottom) => {
+    for (let y = top; y <= bottom; y++) for (let x = left; x <= right; x++) road(x, y);
+  };
+
+  // Main north-south avenue and east-west route meet in a broad central square.
+  for (let y = 0; y < rows; y++) { road(11, y); road(12, y); }
+  for (let x = 0; x < cols; x++) { road(x, 8); road(x, 9); }
+  rectRoad(9, 6, 14, 11);
+  // Side lanes connect the craft yards, gardens and the southern gate.
+  rectRoad(3, 6, 4, 8);
+  rectRoad(19, 6, 20, 8);
+  rectRoad(3, 13, 4, 15);
+  rectRoad(19, 13, 20, 15);
+  rectRoad(4, 14, 11, 15);
+  rectRoad(12, 14, 19, 15);
+  return grid;
 }
 
 export function generateMap(locationId, cols, rows, random = null) {

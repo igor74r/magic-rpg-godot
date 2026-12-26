@@ -541,6 +541,18 @@ function render() {
   }
 
   const p = ow.player; nearNpc = null;
+  let nearestInteractionDistance = Infinity;
+  if (!ow.combat) {
+    for (const candidate of [...(ow.statics || []), ...(ow.npcs || []), ...(ow.events || [])]) {
+      if (!candidate || candidate.decorative) continue;
+      const distance = Math.hypot(candidate.x - p.x, candidate.y - p.y);
+      const radius = Number(candidate.interactionRadius) || 0;
+      if (radius > 0 && distance < radius && distance < nearestInteractionDistance) {
+        nearNpc = candidate;
+        nearestInteractionDistance = distance;
+      }
+    }
+  }
   const now = performance.now();
   let pLungeX = 0, pLungeY = 0;
   if (ow.combat && ow.combat.turn === 'player' && ow.combat.lastPlayerAction) {
@@ -572,8 +584,7 @@ function render() {
       ctx.shadowBlur = 10; ctx.shadowColor = '#ffcc00'; ctx.fillStyle = 'rgba(255, 204, 0, 0.4)'; ctx.beginPath(); ctx.arc(sx, sy, 16, 0, Math.PI * 2); ctx.fill(); ctx.shadowBlur = 0;
     } else if (entry.kind === 'static' || entry.kind === 'npc') {
       const dist = Math.hypot(item.x - p.x, item.y - p.y);
-      if (!item.decorative && dist < (item.interactionRadius || 60) && !ow.combat) {
-        nearNpc = item;
+      if (item === nearNpc) {
         ctx.fillStyle = 'rgba(255, 215, 0, 0.15)';
         ctx.beginPath(); ctx.arc(sx, sy, 32, 0, Math.PI * 2); ctx.fill();
         ctx.strokeStyle = 'rgba(255, 215, 0, 0.7)'; ctx.lineWidth = 2; ctx.stroke();
@@ -590,8 +601,7 @@ function render() {
       }
     } else if (entry.kind === 'event') {
       const dist = Math.hypot(item.x - p.x, item.y - p.y);
-      if (dist < item.interactionRadius && !ow.combat) {
-        nearNpc = item;
+      if (item === nearNpc) {
         ctx.fillStyle = 'rgba(255, 215, 0, 0.2)';
         ctx.beginPath(); ctx.arc(sx, sy, 32, 0, Math.PI * 2); ctx.fill();
         ctx.strokeStyle = 'rgba(255, 215, 0, 0.8)'; ctx.lineWidth = 2; ctx.stroke();
