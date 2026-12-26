@@ -228,14 +228,66 @@ function makeBuilding(style,variant='default'){
   for(let i=0;i<16;i++){const x=9+(i*29)%86,y=73+(i*7)%9;pixel(g,x,y,i%3===0?p.accent:p.stone);}
   return c;
 }
+let timbervaleBuildingAtlas = null;
+let timbervaleBuildingRequested = false;
+const timbervaleBuildingCache = new Map();
+
+function getTimbervaleBuildingAtlas() {
+  if (timbervaleBuildingRequested || typeof Image === 'undefined') return timbervaleBuildingAtlas;
+  timbervaleBuildingRequested = true;
+  timbervaleBuildingAtlas = new Image();
+  timbervaleBuildingAtlas.src = new URL('../../assets/aurora/timbervale-tiles-atlas.png', import.meta.url).href;
+  timbervaleBuildingAtlas.onerror = () => { timbervaleBuildingAtlas = null; };
+  return timbervaleBuildingAtlas;
+}
+
+function makeTimbervaleBuilding(style, atlas) {
+  const canvas = document.createElement('canvas');
+  canvas.width = 160;
+  canvas.height = 96;
+  const g = canvas.getContext('2d');
+  g.imageSmoothingEnabled = false;
+  const tile = (sx, sy, dx, dy) => g.drawImage(atlas, sx * 32, sy * 32, 32, 32, dx * 32, dy * 32, 32, 32);
+  // Five-tile gabled roof with continuous eaves.
+  for (let col = 0; col < 5; col++) {
+    tile(col === 0 ? 3 : col === 4 ? 5 : 4, 5, col, 0);
+    tile(col === 0 ? 6 : col === 4 ? 0 : 7, col === 4 ? 6 : 5, col, 1);
+  }
+  // Timbervale lower wall tiles; windows and the cottage door are overlays.
+  tile(5, 6, 0, 2);
+  tile(6, 6, 1, 2);
+  tile(6, 6, 2, 2);
+  tile(6, 6, 3, 2);
+  tile(7, 6, 4, 2);
+  tile(6, 4, 1, 2);
+  tile(7, 4, 3, 2);
+  tile(5, 4, 2, 2);
+  // A small role marker distinguishes the village's civic and craft buildings.
+  const accents = {
+    hall: '#e4c66e', forge: '#d98255', healer: '#8ebc78',
+    alchemy: '#9b8acb', market: '#d9a85d', tavern: '#c27b58', home: '#a7b77a'
+  };
+  g.fillStyle = accents[style] || accents.home;
+  g.fillRect(76, 67, 8, 3);
+  g.fillRect(78, 64, 4, 3);
+  return canvas;
+}
+
 export function drawAuroraBuilding(ctx,x,y,style='home',variant='default'){
   if(!ctx||typeof document==='undefined') return false;
   const key=PALETTES[style]?style:'home';
-  const cacheKey=key==='home'&&variant==='home-se'?'home:home-se':key;
-  if(!cache.has(cacheKey)) cache.set(cacheKey,makeBuilding(key,variant));
+  const atlas=getTimbervaleBuildingAtlas();
   ctx.save();
   try {
     ctx.imageSmoothingEnabled=false;
+    if (atlas && atlas.complete && atlas.naturalWidth) {
+      if (!timbervaleBuildingCache.has(key)) timbervaleBuildingCache.set(key,makeTimbervaleBuilding(key,atlas));
+      const building=timbervaleBuildingCache.get(key);
+      ctx.drawImage(building,Math.round(x-120),Math.round(y-136),240,144);
+      return true;
+    }
+    const cacheKey=key==='home'&&variant==='home-se'?'home:home-se':key;
+    if(!cache.has(cacheKey)) cache.set(cacheKey,makeBuilding(key,variant));
     ctx.drawImage(cache.get(cacheKey),Math.round(x-W*SCALE/2),Math.round(y-H*SCALE+8),W*SCALE,H*SCALE);
     return true;
   } finally {
