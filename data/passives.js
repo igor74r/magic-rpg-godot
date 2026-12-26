@@ -204,6 +204,9 @@ const BRANCHES = {
   ]
 };
 
+// Final specialization nodes unlock at level 50, one for each branch.
+const MASTERY_NODES = {"warrior":[["Абсолютная мощь","+15% урона и +5 пробития брони","keystone","🌟",{"dmgMult":1.15,"armorPen":5}],["Несокрушимая крепость","+15% защиты и +8% шанса блока","keystone","🏰",{"defMult":1.15,"blockChance":0.08}],["Неистовая расправа","+10% урона и +8% критического шанса","keystone","🔥",{"dmgMult":1.1,"critChance":0.08}],["Живучесть титана","+6 HP восстановления за ход и +10% защиты","keystone","❤️",{"hpRegen":6,"defMult":1.1}],["Тактическое превосходство","+10% урона и +10% шанса блока","keystone","👑",{"dmgMult":1.1,"blockChance":0.1}]],"mage":[["Сердце дракона","+18% урона заклинаний и +15% урона метеора","keystone","🐉",{"spellMult":1.18,"meteorMult":1.15}],["Ледяной трон","+12% защиты и +8% силы блока","keystone","❄️",{"defMult":1.12,"blockPower":0.08}],["Бесконечная аркана","+12% урона заклинаний и +4 MP за ход","keystone","🔮",{"spellMult":1.12,"manaRegen":4}],["Астральный бастион","+15% защиты и +5% уклонения","keystone","✨",{"defMult":1.15,"dodgeChance":0.05}],["Владыка пустоты","+15% урона заклинаний и +5% критического шанса","keystone","🌌",{"spellMult":1.15,"critChance":0.05}]],"archer":[["Безупречный выстрел","+12% урона и +5% критического шанса","keystone","🎯",{"dmgMult":1.12,"critChance":0.05}],["Призрачная походка","+10% уклонения, −5% защиты","keystone","👻",{"dodgeChance":0.1,"defMult":0.95}],["Смертельный яд","+15% урона и +3 пробития брони","keystone","☠️",{"dmgMult":1.15,"armorPen":3}],["Великий капкан","+8% блока и перезарядка способностей −1","keystone","🪤",{"blockChance":0.08,"abilityCdDelta":-1}],["Венец охотника","+10% урона и +8% критического шанса","keystone","🦅",{"dmgMult":1.1,"critChance":0.08}]]};
+
 function createTree(classId, branches) {
   const nodes = {
     start: {
@@ -225,7 +228,8 @@ function createTree(classId, branches) {
     let previous = 'start';
     const angle = angles[branchIndex] * Math.PI / 180;
 
-    branch.nodes.forEach((entry, index) => {
+    const entries = [...branch.nodes, MASTERY_NODES[classId][branchIndex]];
+    entries.forEach((entry, index) => {
       const [name, desc, type, icon, effects] = entry;
 
       const radius = 17 + index * 11;
@@ -247,7 +251,7 @@ function createTree(classId, branches) {
         icon,
         conn: [previous],
         branch: branch.name,
-        levelReq: [2, 5, 10, 15, 25, 35][index] || 35,
+        levelReq: [2, 5, 10, 15, 25, 35, 50][index] || 50,
         effects
       };
 
@@ -261,7 +265,7 @@ function createTree(classId, branches) {
   branches.forEach((branch, index) => {
     const next = branches[(index + 1) % branches.length];
 
-    for (const tierIndex of [3, 5]) {
+    for (const tierIndex of [3, 5, 7]) {
       const fromId = `${classId}-${branch.id}-${tierIndex}`;
       const toId = `${classId}-${next.id}-${tierIndex}`;
 
