@@ -579,6 +579,48 @@ function blit(ctx, canvas, x, y, bob = 0) {
 
 const motionHistory = new WeakMap();
 
+function drawSkeletonCore(ctx, x, y, bob, phase, moving, palette) {
+  const sway = moving ? Math.sin(phase) * 1.4 : Math.sin(phase * 0.35) * 0.35;
+  const lift = moving ? Math.abs(Math.cos(phase)) * 1.2 : 0;
+  const cx = Math.round(x + sway);
+  const top = Math.round(y - 31 + bob - lift);
+  ctx.save();
+  ctx.lineCap = 'square';
+  ctx.lineJoin = 'miter';
+
+  // Skull with dark sockets and a small jaw; all parts follow the same bob.
+  ctx.fillStyle = palette.o;
+  ctx.fillRect(cx - 8, top - 4, 16, 13);
+  ctx.fillStyle = palette.a;
+  ctx.fillRect(cx - 6, top - 3, 12, 10);
+  ctx.fillRect(cx - 5, top + 7, 10, 4);
+  ctx.fillStyle = palette.e;
+  ctx.fillRect(cx - 4, top, 3, 3);
+  ctx.fillRect(cx + 2, top, 3, 3);
+  ctx.fillRect(cx - 1, top + 5, 2, 2);
+  ctx.fillStyle = palette.b;
+  ctx.fillRect(cx - 4, top + 9, 2, 1);
+  ctx.fillRect(cx + 2, top + 9, 2, 1);
+
+  // Spine, rib cage and pelvis form a readable moving skeletal torso.
+  ctx.fillStyle = palette.o;
+  ctx.fillRect(cx - 7, top + 12, 14, 17);
+  ctx.fillStyle = palette.a;
+  ctx.fillRect(cx - 1, top + 12, 2, 15);
+  for (let rib = 0; rib < 4; rib++) {
+    const ry = top + 14 + rib * 3;
+    ctx.fillRect(cx - 6, ry, 4, 1);
+    ctx.fillRect(cx + 2, ry, 4, 1);
+  }
+  ctx.fillStyle = palette.b;
+  ctx.fillRect(cx - 7, top + 27, 14, 3);
+  ctx.fillStyle = palette.a;
+  ctx.fillRect(cx - 5, top + 28, 10, 2);
+  ctx.fillRect(cx - 3, top + 30, 2, 3);
+  ctx.fillRect(cx + 1, top + 30, 2, 3);
+  ctx.restore();
+}
+
 function drawGait(ctx, x, y, phase, palette, scale = 1) {
   const swing = Math.sin(phase) * 4 * scale;
   const lift = Math.max(0, Math.cos(phase)) * 2 * scale;
@@ -641,44 +683,20 @@ export function drawHero(ctx, x, y, playerClass, shadowColor, moving = false) {
   const bob = moving ? Math.abs(Math.sin(phase)) * 2.2 : Math.sin(phase) * 0.65;
 
   shadow(ctx, x, y, shadowColor, 15);
-  if (moving) drawGait(ctx, x, y + 5, phase, colors, 1.25);
-  blit(ctx, sprite(HERO_MASKS[playerClass] || HUMANOID, colors, 3.0), x, y, bob);
-  drawHeroDetails(ctx, x, y, playerClass, bob);
 
-  const px = Math.round(x + 17);
-  const py = Math.round(y + 2 + bob);
-  const pixel = (dx, dy, w, h, color) => {
-    ctx.fillStyle = color;
-    ctx.fillRect(px + dx, py + dy, w, h);
+  // The hero is intentionally rendered as an animated exposed skeleton:
+  // no class sprite, clothing, armor, or weapon layer is composited over it.
+  const bones = {
+    o: '#171923',
+    a: '#e5dec9',
+    b: '#9e9888',
+    s: '#e5dec9',
+    e: '#25202a',
+    w: '#f5efdc',
+    c: '#c8bda5'
   };
-
-  if (playerClass === 'warrior') {
-    // Короткий меч и башенный щит — крупные читаемые пиксельные формы.
-    pixel(-1,-23,7,28,'#101018'); pixel(1,-22,3,23,'#dbe6f6');
-    pixel(-3,3,11,4,'#c9a227'); pixel(-1,7,5,5,'#6a4935');
-    pixel(-17,-5,12,19,'#101018'); pixel(-15,-3,8,15,'#7d8ca8');
-    pixel(-14,1,6,3,'#dbe6f6'); pixel(-13,6,4,4,'#c9a227');
-    pixel(-15,-7,8,3,'#dbe6f6');
-  } else if (playerClass === 'archer') {
-    // Лук и натянутая тетива без сглаженных кривых.
-    pixel(10,-22,4,4,'#9b6836'); pixel(14,-18,4,7,'#9b6836');
-    pixel(14,-11,4,7,'#9b6836'); pixel(10,-4,4,4,'#9b6836');
-    pixel(12,-18,2,21,'#e7d7b3');
-    pixel(-8,-10,20,3,'#d8bd71'); pixel(10,-13,5,3,'#d8bd71');
-    pixel(10,-6,5,3,'#d8bd71'); pixel(-5,-31,5,8,'#49352c');
-  } else {
-    // Посох мага и жреца с контрастным кристаллом.
-    pixel(1,-25,4,35,'#101018'); pixel(2,-24,2,32,'#8b633d');
-    pixel(-3,-29,12,8,'#101018');
-    pixel(-1,-27,8,5,playerClass === 'priest' ? '#ffd27a' : '#7ce7ff');
-    pixel(1,-26,4,3,'#fff4d6');
-    if (playerClass === 'priest') {
-      pixel(-8,-37,16,3,'#fff4d6'); pixel(-2,-42,4,13,'#ffd27a');
-      pixel(-5,-32,10,3,'#fff4d6');
-    } else {
-      pixel(-5,-38,10,4,'#34407a'); pixel(-2,-42,4,5,'#7ce7ff');
-    }
-  }
+  if (moving) drawGait(ctx, x, y + 5, phase, bones, 1.25);
+  drawSkeletonCore(ctx, x, y, bob, phase, moving, bones);
   ctx.restore();
 }
 
