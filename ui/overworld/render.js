@@ -572,7 +572,12 @@ function render() {
   for (const entry of depthItems) {
     const item = entry.item;
     const sx = item.x - cam.x, sy = item.y - cam.y;
-    if (sx < -90 || sx > VIEW_W + 90 || sy < -90 || sy > VIEW_H + 90) continue;
+    // Aurora's village contains tall buildings and tree canopies whose visual
+    // bounds extend far beyond their ground anchor. Do not cull village actors
+    // by the generic 90px anchor margin: let the canvas clip off-screen art.
+    const keepVillageScenery = ow.locationId === 'village'
+      && (entry.kind === 'static' || entry.kind === 'npc');
+    if (!keepVillageScenery && (sx < -90 || sx > VIEW_W + 90 || sy < -90 || sy > VIEW_H + 90)) continue;
     if (entry.kind === 'chest') {
       if (item.opened) continue;
       ctx.fillStyle = theme.shadow; ctx.beginPath(); ctx.ellipse(sx, sy + 8, 17, 7, 0, 0, Math.PI * 2); ctx.fill();
