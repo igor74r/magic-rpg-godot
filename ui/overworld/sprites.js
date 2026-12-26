@@ -1026,26 +1026,30 @@ export function drawObject(ctx, obj, x, y, shadowColor) {
 }
 // ---------- ДЕТАЛИЗАЦИЯ СИЛУЭТОВ (визуальный слой, без изменения хитбоксов) ----------
 function drawHeroDetails(ctx, x, y, playerClass, bob) {
-  // Small class-specific highlights keep silhouettes readable at native game scale.
+  // Body-only class accents. Weapons, bows, staves and holy emblems are drawn
+  // once by drawHero below; duplicating them here caused visible ghost overlays.
   const px = (dx, dy, w, h, color) => {
     ctx.fillStyle = color;
     ctx.fillRect(Math.round(x + dx), Math.round(y + dy + bob), w, h);
   };
   if (playerClass === 'warrior') {
-    px(-7,-39,14,2,'#dbe6f6'); px(-4,-34,8,2,'#9fb4d0');
-    px(-2,-30,4,3,'#ffcf6e'); px(-11,-14,5,8,'#dbe6f6');
+    px(-7,-39,14,2,'#dbe6f6');
+    px(-4,-34,8,2,'#9fb4d0');
+    px(-2,-30,4,3,'#ffcf6e');
+    px(-11,-14,5,8,'#dbe6f6');
     px(-10,-6,4,2,'#c9a227');
   } else if (playerClass === 'mage') {
-    px(-3,-54,6,3,'#c7f5ff'); px(-2,-51,4,2,'#7ce7ff');
-    px(-5,-31,10,2,'#b28dff'); px(-2,-25,4,8,'#7ce7ff');
+    // Keep the robe trim only; the crystal belongs to the single staff layer.
+    px(-5,-31,10,2,'#b28dff');
     px(-8,-7,16,2,'#26345e');
   } else if (playerClass === 'archer') {
-    px(-8,-34,16,2,'#d8bd71'); px(11,-34,3,18,'#8b633d');
-    px(12,-36,2,4,'#e8d8b9'); px(14,-31,2,4,'#e8d8b9');
+    // A single strap and belt identify the ranger without drawing a second bow.
+    px(-8,-34,16,2,'#d8bd71');
     px(-6,-13,12,2,'#d8bd71');
   } else if (playerClass === 'priest') {
-    px(-2,-49,4,3,'#fff4d6'); px(-1,-46,2,8,'#ffd27a');
-    px(-8,-13,16,2,'#fff4d6'); px(-2,-8,4,3,'#ffd27a');
+    // The cross/halo is drawn once with the staff, not over the head twice.
+    px(-8,-13,16,2,'#fff4d6');
+    px(-2,-8,4,3,'#ffd27a');
   }
 }
 function drawEnemyDetails(ctx, enemy, x, y, bob, scale) {
