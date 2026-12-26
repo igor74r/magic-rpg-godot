@@ -41,7 +41,6 @@ assert.ok(auroraStatics.every(item => !item.buildingStyle && !item.natureStyle &
   'NPC-only Aurora must not inject scenery into the static render layer');
 assert.ok(auroraStatics.every(item => Number.isFinite(item.x) && Number.isFinite(item.y)),
   'service NPCs must retain valid world coordinates');
-const sortedAuroraNpcs = [...LOCATIONS.npcs || []];
 assert.ok(auroraStatics.every(item => item.depthY === undefined),
   'service NPCs use their own body position as the depth anchor');
 
