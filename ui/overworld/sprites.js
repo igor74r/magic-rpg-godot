@@ -779,6 +779,13 @@ function getAuroraNatureAtlas() {
   }
   return auroraNatureAtlas;
 }
+let timbervaleTilesAtlas = null;
+function getTimbervaleTilesAtlas() {
+  if (timbervaleTilesAtlas || typeof Image === 'undefined') return timbervaleTilesAtlas;
+  timbervaleTilesAtlas = new Image();
+  timbervaleTilesAtlas.src = new URL('../../assets/aurora/timbervale-tiles-atlas.png', import.meta.url).href;
+  return timbervaleTilesAtlas;
+}
 
 export function preloadAuroraNatureAtlas() {
   const atlas = getAuroraNatureAtlas();
@@ -898,6 +905,18 @@ function drawAuroraNature(ctx,x,y,style){
   ctx.save();
   try {
     ctx.imageSmoothingEnabled = false;
+    if (style === 'fence') {
+      const tiles = getTimbervaleTilesAtlas();
+      if (tiles && tiles.complete && tiles.naturalWidth) {
+        for (let segment = 0; segment < 3; segment++) {
+          const dx = Math.round(x - 54 + segment * 36);
+          ctx.drawImage(tiles, 0, 7 * 32, 32, 32, dx, Math.round(y - 42), 36, 36);
+        }
+        ctx.drawImage(tiles, 2 * 32, 7 * 32, 32, 32, Math.round(x - 54), Math.round(y - 42), 36, 36);
+        ctx.drawImage(tiles, 2 * 32, 7 * 32, 32, 32, Math.round(x + 18), Math.round(y - 42), 36, 36);
+        return;
+      }
+    }
     if (timbervale && atlas && atlas.complete && atlas.naturalWidth) {
       const { sx, sy, sw, sh, dw, dh } = timbervale;
       ctx.drawImage(atlas, sx, sy, sw, sh,
