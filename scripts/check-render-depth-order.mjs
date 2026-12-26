@@ -36,20 +36,29 @@ assert.deepEqual(contactSorted.map(entry => entry.item.id), ['hero', 'building',
   'large Aurora props and buildings must sort against their rendered ground-contact points');
 
 const auroraStatics = spawnStatics(LOCATIONS.village, 'village');
-assert.equal(auroraStatics.length, 9, 'Aurora must depth-sort its nine remaining service NPCs');
-assert.ok(auroraStatics.every(item => !item.buildingStyle && !item.natureStyle && !item.propStyle),
-  'NPC-only Aurora must not inject scenery into the static render layer');
+assert.equal(auroraStatics.length, 11, 'Aurora must depth-sort nine service NPCs and two portals');
+const auroraServiceNpcs = auroraStatics.filter(item => !['world-portal', 'tower-portal'].includes(item.id));
+const auroraPortals = auroraStatics.filter(item => ['world-portal', 'tower-portal'].includes(item.id));
+assert.equal(auroraServiceNpcs.length, 9, 'all nine service NPCs must remain in the static render layer');
+assert.ok(auroraServiceNpcs.every(item => !item.buildingStyle && !item.natureStyle && !item.propStyle),
+  'NPC-only Aurora must not inject scenery among service NPCs');
 assert.ok(auroraStatics.every(item => Number.isFinite(item.x) && Number.isFinite(item.y)),
-  'service NPCs must retain valid world coordinates');
-assert.ok(auroraStatics.every(item => item.depthY === undefined),
+  'service NPCs and portals must retain valid world coordinates');
+assert.ok(auroraServiceNpcs.every(item => item.depthY === undefined),
   'service NPCs use their own body position as the depth anchor');
+assert.deepEqual(auroraPortals.map(item => item.id).sort(), ['tower-portal', 'world-portal'],
+  'both interactive portals must be included in the static render layer');
+assert.ok(auroraPortals.every(item => item.depthY === item.y + 48),
+  'portal sprites must sort by their ground-contact edge');
 
 const previousGame = state.game;
 try {
   state.game = { storyDragons: { 'ash-herald': true, 'ice-grasp': true, 'blood-crown': true } };
   const storyStatics = spawnStatics(LOCATIONS.village, 'village');
-  assert.equal(storyStatics.length, 9,
+  assert.equal(storyStatics.length, 11,
     'campaign victories must not add banners, lanterns or memorials to the NPC-only village');
+  assert.deepEqual(storyStatics.map(item => item.id).sort(), auroraStatics.map(item => item.id).sort(),
+    'campaign victories must preserve exactly the same nine service NPCs and two portals');
 } finally {
   state.game = previousGame;
 }
