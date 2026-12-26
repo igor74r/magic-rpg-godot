@@ -33,6 +33,12 @@ export const LOCATIONS = {
       { id: 'guard', emoji: '🛡️', name: 'Страж южных ворот', x: 19, y: 25 },
       { id: 'lantern-west', name: 'Уличный фонарь', x: 13, y: 13, propStyle: 'lantern', decorative: true },
       { id: 'lantern-east', name: 'Уличный фонарь', x: 27, y: 13, propStyle: 'lantern', decorative: true },
+      // Banners frame the northern approach; braziers warm the lower plaza.
+      // All four are decorative-only sprites and deliberately have no colliders.
+      { id: 'aurora-banner-west', name: 'Знамя Авроры', x: 12, y: 9, propStyle: 'banner', decorative: true },
+      { id: 'aurora-banner-east', name: 'Знамя Авроры', x: 26, y: 9, propStyle: 'banner', decorative: true },
+      { id: 'aurora-brazier-west', name: 'Площадная жаровня', x: 14, y: 17, propStyle: 'brazier', decorative: true },
+      { id: 'aurora-brazier-east', name: 'Площадная жаровня', x: 24, y: 17, propStyle: 'brazier', decorative: true },
       { id: 'hall-building', name: 'Дом старейшины', x: 25, y: 3, buildingStyle: 'hall', decorative: true },
       { id: 'forge-building', name: 'Кузница Авроры', x: 7, y: 7, buildingStyle: 'forge', decorative: true },
       { id: 'healer-building', name: 'Лечебный дом', x: 31, y: 7, buildingStyle: 'healer', decorative: true },
