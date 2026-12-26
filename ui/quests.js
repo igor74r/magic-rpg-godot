@@ -10,12 +10,9 @@ import { takeTalent, resetTalents } from '../systems/talents.js';
 import { saveGame } from '../systems/save.js';
 import { getUnlockedAchievementIds } from '../systems/achievements.js';
 import { getSafeCount, getTotalKills } from '../systems/stats.js';
-import { showScreen, toast } from './screens.js';
+import { showScreen, toast, escapeHtml } from './screens.js';
 import { renderGame, renderHeader } from './header.js';
 
-function escapeHtml(value) {
-  return String(value ?? '').replace(/[&<>"']/g, char => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[char]));
-}
 
 export function openQuestBoard() {
   const quests = getDailyQuests();
