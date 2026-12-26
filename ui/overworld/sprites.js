@@ -743,7 +743,7 @@ let auroraWorldPortalAtlas = null;
 function getVillagePropAtlas() {
   if (villagePropAtlas || typeof Image === 'undefined') return villagePropAtlas;
   villagePropAtlas = new Image();
-  villagePropAtlas.src = new URL('../../assets/aurora/village-props-atlas.png', import.meta.url).href;
+  villagePropAtlas.src = new URL('../../assets/aurora/timbervale-props-atlas.png', import.meta.url).href;
   return villagePropAtlas;
 }
 function getAuroraWorldPortalAtlas() {
@@ -878,52 +878,95 @@ function getAuroraNatureSprite(style) {
   return canvas;
 }
 function drawAuroraNature(ctx,x,y,style){
-  // The authored atlas has transparent margins around each silhouette.
-  // Give each species its own world footprint so trees read as landmarks,
-  // while low garden pieces remain below the player's waist.
-  const size = {
-    oak: [120, 150], pine: [108, 144], bush: [90, 72], rock: [78, 66],
-    stump: [72, 66], hedge: [96, 72], fence: [108, 54], flowerbed: [84, 48]
-  }[style] || [72, 72];
-  const [width, height] = size;
-  const frame = AURORA_NATURE_FRAMES.get(style);
-  const atlas = getAuroraNatureAtlas();
-  ctx.save();
-  try{
-    ctx.imageSmoothingEnabled=false;
-    if (Number.isInteger(frame) && atlas && atlas.complete && atlas.naturalWidth) {
-      const crop = getAuroraNatureFrameBounds(atlas, frame);
-      ctx.drawImage(atlas,frame*64+crop.x,crop.y,crop.width,crop.height,Math.round(x-width/2),Math.round(y-height+8),width,height);
-    } else {
-      const sprite=getAuroraNatureSprite(style);
-      ctx.drawImage(sprite,Math.round(x-width/2),Math.round(y-height+8),width,height);
-    }
-  }finally{ctx.restore();}
-}
-
-function drawVillageProp(ctx, x, y, style) {
-  const isWorldPortal = style === 'world-portal';
-  const frame = isWorldPortal ? 0 : VILLAGE_PROP_FRAMES.get(style);
-  const atlas = isWorldPortal ? getAuroraWorldPortalAtlas() : getVillagePropAtlas();
-  if (frame === undefined || !atlas || !atlas.complete || !atlas.naturalWidth) return;
+  // Timbervale's 32px prop atlas supplies the village's recognizable trees,
+  // berry shrubs and flower clusters. Unsupported silhouettes retain the
+  // authored Aurora pixel fallback rather than using a misleading prop.
+  const timbervale = {
+    oak: { sx: 0, sy: 0, sw: 64, sh: 96, dw: 96, dh: 144 },
+    pine: { sx: 64, sy: 0, sw: 64, sh: 96, dw: 96, dh: 144 },
+    bush: { sx: 128, sy: 0, sw: 32, sh: 32, dw: 60, dh: 54 },
+    flowerbed: { sx: 160, sy: 0, sw: 32, sh: 32, dw: 54, dh: 42 }
+  }[style];
+  const atlas = getVillagePropAtlas();
   ctx.save();
   try {
     ctx.imageSmoothingEnabled = false;
-    ctx.drawImage(atlas, isWorldPortal ? 0 : frame * 64, 0, 64, 64,
-      Math.round(x - 48), Math.round(y - 48), 96, 96);
+    if (timbervale && atlas && atlas.complete && atlas.naturalWidth) {
+      const { sx, sy, sw, sh, dw, dh } = timbervale;
+      ctx.drawImage(atlas, sx, sy, sw, sh,
+        Math.round(x - dw / 2), Math.round(y - dh + 8), dw, dh);
+      return;
+    }
+    const size = {
+      oak: [120, 150], pine: [108, 144], bush: [90, 72], rock: [78, 66],
+      stump: [72, 66], hedge: [96, 72], fence: [108, 54], flowerbed: [84, 48]
+    }[style] || [72, 72];
+    const [width, height] = size;
+    const fallback = getAuroraNatureSprite(style);
+    ctx.drawImage(fallback, Math.round(x - width / 2), Math.round(y - height + 8), width, height);
+  } finally {
+    ctx.restore();
+  }
+}
+
+function drawVillageProp(ctx, x, y, style) {
+  if (style === 'world-portal') {
+    const atlas = getAuroraWorldPortalAtlas();
+    if (atlas && atlas.complete && atlas.naturalWidth) {
+      ctx.save();
+      try {
+        ctx.imageSmoothingEnabled = false;
+        ctx.drawImage(atlas, 0, 0, 64, 64, Math.round(x - 48), Math.round(y - 48), 96, 96);
+      } finally { ctx.restore(); }
+    }
+    return;
+  }
+  if (style === 'tower-gate') {
+    // Keep the existing tower portal artwork independent from the village pack.
+    const atlas = getAuroraWorldPortalAtlas();
+    if (atlas && atlas.complete && atlas.naturalWidth) {
+      ctx.save();
+      try {
+        ctx.imageSmoothingEnabled = false;
+        ctx.drawImage(atlas, 0, 0, 64, 64, Math.round(x - 48), Math.round(y - 48), 96, 96);
+        ctx.globalAlpha = 0.45;
+        ctx.fillStyle = '#9b7bff';
+        ctx.fillRect(Math.round(x - 28), Math.round(y - 34), 56, 68);
+      } finally { ctx.restore(); }
+    }
+    return;
+  }
+  // [source x, source y, source width, source height, destination width, destination height]
+  const crops = {
+    lantern: [288, 0, 32, 64, 48, 96],
+    memorial: [128, 0, 32, 32, 48, 48],
+    bench: [224, 32, 64, 32, 96, 48],
+    stall: [192, 0, 32, 64, 48, 84],
+    fountain: [128, 32, 64, 64, 96, 96],
+    planter: [160, 0, 32, 32, 54, 42],
+    banner: [192, 0, 32, 64, 42, 84],
+    brazier: [256, 0, 32, 32, 48, 48],
+    anvil: [224, 0, 32, 32, 48, 48],
+    woodpile: [224, 0, 32, 32, 54, 42],
+    cart: [256, 0, 32, 32, 60, 48],
+    barrels: [256, 0, 32, 32, 48, 48],
+    'herb-rack': [160, 0, 32, 32, 48, 42],
+    'frost-lantern': [288, 0, 32, 64, 48, 96],
+    'rift-ward': [192, 0, 32, 64, 48, 84]
+  };
+  const crop = crops[style];
+  const atlas = getVillagePropAtlas();
+  if (!crop || !atlas || !atlas.complete || !atlas.naturalWidth) return;
+  const [sx, sy, sw, sh, width, height] = crop;
+  ctx.save();
+  try {
+    ctx.imageSmoothingEnabled = false;
+    ctx.drawImage(atlas, sx, sy, sw, sh,
+      Math.round(x - width / 2), Math.round(y - height + 8), width, height);
     if (style === 'lantern' || style === 'frost-lantern' || style === 'brazier') {
-      ctx.globalAlpha = 0.72 + Math.sin(performance.now() * 0.002 + x * 0.03) * 0.16;
+      ctx.globalAlpha = 0.42 + Math.sin(performance.now() * 0.002 + x * 0.03) * 0.12;
       ctx.fillStyle = style === 'frost-lantern' ? '#c9f5ff' : '#ffe39a';
-      ctx.fillRect(Math.round(x - 2), Math.round(y - 31), 4, 4);
-    } else if (style === 'fountain') {
-      ctx.globalAlpha = 0.55 + Math.sin(performance.now() * 0.002) * 0.2;
-      ctx.fillStyle = '#b9f2f2';
-      ctx.fillRect(Math.round(x - 7), Math.round(y - 27), 3, 2);
-      ctx.fillRect(Math.round(x + 4), Math.round(y - 24), 3, 2);
-    } else if (style === 'rift-ward' || style === 'world-portal') {
-      ctx.globalAlpha = 0.55 + Math.sin(performance.now() * 0.0018 + x * 0.02) * 0.2;
-      ctx.fillStyle = '#d7b4ff';
-      ctx.fillRect(Math.round(x - 1), Math.round(y - 31), 2, 5);
+      ctx.fillRect(Math.round(x - 3), Math.round(y - height + 22), 6, 6);
     }
   } finally {
     ctx.restore();
