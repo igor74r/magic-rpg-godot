@@ -735,7 +735,7 @@ export function drawEnemy(ctx, enemy, x, y, shadowColor) {
 }
 
 function drawVillageBuilding(ctx, x, y, style = 'home', variant = 'default') {
-  // Detailed Canvas architecture; gameplay anchors and collision footprints stay unchanged.
+  // Detailed Canvas architecture; collision is defined independently in overworld/collisions.js.
   drawAuroraBuilding(ctx, x, y, style, variant);
 }
 let villagePropAtlas = null;

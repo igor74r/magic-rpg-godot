@@ -40,7 +40,7 @@ assert.equal(auroraStatics.length, LOCATIONS.village.statics.length, 'Aurora mus
 const auroraServiceNpcs = auroraStatics.filter(item => ['elder','questBoard','herald','bard','blacksmith','healer','alchemist','merchant','guard'].includes(item.id));
 const auroraPortals = auroraStatics.filter(item => ['world-portal', 'tower-portal'].includes(item.id));
 assert.equal(auroraServiceNpcs.length, 9, 'all nine service NPCs must remain in the static render layer');
-assert.equal(auroraStatics.filter(item => item.buildingStyle).length, 5, 'five authored service buildings must render');
+assert.equal(auroraStatics.filter(item => item.buildingStyle).length, 6, 'six authored village buildings must render');
 assert.ok(auroraStatics.some(item => item.natureStyle === 'hedge') && auroraStatics.some(item => item.propStyle === 'lantern'),
   'garden borders and street lights must render as authored scenery');
 assert.ok(auroraStatics.every(item => Number.isFinite(item.x) && Number.isFinite(item.y)),
